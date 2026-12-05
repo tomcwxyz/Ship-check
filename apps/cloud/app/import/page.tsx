@@ -75,7 +75,7 @@ export default function ImportScanPage() {
     <section className="dashboard-intro">
       <p className="eyebrow">SCAN → CLOUD</p>
       <h1>Keep this monitored.</h1>
-      <p>Continue from the Playground into your own Cloud account. Only a source-free scan summary, identified AI models and CMS components, and public website hints are shared. We never transfer the full report or source files.</p>
+      <p>Continue from the Playground into your own Cloud account. Planned pricing is £5 per account per month; billing is not yet enabled. Only a source-free scan summary, identified AI models and CMS components, and public website hints are shared. We never transfer the full report or source files.</p>
     </section>
     <section className="dashboard-panel">
       {result ? <>
@@ -93,7 +93,7 @@ export default function ImportScanPage() {
         <p className="auth-help">You'll be asked to sign in if necessary. No GitHub Actions or repository access is required.</p>
       </> : <>
         <h2>No scan ready to connect</h2>
-        <p>Run a scan in the <a href="https://check.good-ship.co.uk">Playground</a>, then choose <strong>Keep monitored</strong> in the results.</p>
+        <p>Run a scan in the <a href="https://check.good-ship.co.uk">Playground</a>, then choose <strong>Keep this project monitored</strong> in the results.</p>
       </>}
       {error&&<p role="alert" className="auth-error">{error}</p>}
     </section>
