@@ -119,13 +119,10 @@ function extract(asset, archivePath, outputPath) {
   fs.mkdirSync(extractDir, { recursive: true });
   if (asset.archive === "zip") {
     if (process.platform === "win32") {
-      execFileSync("powershell.exe", [
-        "-NoLogo",
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        `Expand-Archive -LiteralPath '${archivePath.replaceAll("'", "''")}' -DestinationPath '${extractDir.replaceAll("'", "''")}' -Force`,
-      ], { stdio: "inherit" });
+      // Windows ships bsdtar, which handles ZIP without the incompatible
+      // Windows PowerShell/.NET Expand-Archive overload on CI runners.
+      // The archive has already passed the pinned SHA-256 verification.
+      execFileSync("tar.exe", ["-xf", archivePath, "-C", extractDir, asset.member], { stdio: "inherit" });
     } else {
       execFileSync("unzip", ["-q", archivePath, "-d", extractDir], { stdio: "inherit" });
     }

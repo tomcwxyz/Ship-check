@@ -2,15 +2,18 @@
 
 import { useMemo, useState } from "react";
 import type { Coverage, Finding, ScanReport } from "../lib/types";
+import { selectFocusedReview } from "../lib/focus";
+import ReportComparisonPanel from "./ReportComparisonPanel";
 
 type Mode = "github" | "site";
 const SITE_SCAN_AVAILABLE = process.env.NEXT_PUBLIC_SHIP_CHECK_PLAYGROUND_SITE_SCANS_ENABLED === "1";
-type Panel = "findings" | "verify" | "coverage";
+type Panel = "findings" | "verify" | "coverage" | "technologies";
 const demo: ScanReport = {
   schemaVersion: "0.1", tool: { name: "ship-check", version: "demo" },
   project: { path: "example/illustrative-next-app", fileCount: 28 },
   generatedAt: "2026-10-20T12:00:00.000Z",
-  checks: Array.from({ length: 18 }, (_, i) => ({ status: i < 12 ? "passed" : i < 16 ? "unverified" : "not-assessed" })),
+  packs: ["secure-build"], observations: [],
+  checks: Array.from({ length: 18 }, (_, i) => ({ checkId: `example.${i}`, status: i < 12 ? "passed" : i < 16 ? "unverified" : "not-assessed" })),
   summary: { total: 2, critical: 0, high: 1, medium: 1, low: 0, info: 0 },
   findings: [
     { id: "demo-auth", checkId: "example.auth", title: "Check access to a server endpoint",
@@ -25,8 +28,8 @@ const demo: ScanReport = {
     }
   ],
   gaps: [
-    { id: "demo-rls", title: "Database permissions not verified", summary: "Source evidence alone cannot establish the live database's permissions.", area: "database", verify: "Use a read-only metadata inspection to confirm grants and row-level security settings." },
-    { id: "demo-cron", title: "Background job authentication unverified", summary: "A scheduled endpoint may depend on a secret set at the host.", area: "access-control", verify: "Verify that the deployed cron route rejects requests without its expected credential." }
+    { id: "demo-rls", checkId:"example.rls", evidence:[], title: "Database permissions not verified", summary: "Source evidence alone cannot establish the live database's permissions.", area: "database", verify: "Use a read-only metadata inspection to confirm grants and row-level security settings." },
+    { id: "demo-cron", checkId:"example.cron", evidence:[], title: "Background job authentication unverified", summary: "A scheduled endpoint may depend on a secret set at the host.", area: "access-control", verify: "Verify that the deployed cron route rejects requests without its expected credential." }
   ],
   coverage: [
     { area: "code-security", status: "assessed", detail: "Selected source checks completed." },
@@ -102,6 +105,14 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
   const [panel, setPanel] = useState<Panel>("findings");
   const [handoffError,setHandoffError]=useState("");
   const notAssessed = useMemo(() => report.coverage.filter(c => c.status === "not-assessed").length, [report]);
+  const inventory = report.monitoringHandoff?.inventory;
+  const technologies = (inventory?.components ?? []).flatMap(value => {
+    if (!value || typeof value !== "object") return [];
+    const item = value as Record<string, unknown>;
+    if (typeof item.id !== "string" || typeof item.kind !== "string") return [];
+    return [{id:item.id,kind:item.kind,version:typeof item.version === "string" ? item.version : undefined}];
+  });
+  const focused = selectFocusedReview(report);
   const cmsFingerprints=(report.observations??[]).filter(o=>o.checkId==="runtime.cms-fingerprint" && /^runtime\.cms-fingerprint:(wordpress|drupal)$/.test(o.id));
   return <section className="results" aria-live="polite">
     <div className="results-head">
@@ -120,25 +131,38 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
       {cmsFingerprints.map(o=><p key={o.id}>{o.summary} No installed plugin or module versions were verified. To monitor them, install the connector on a website you administer.</p>)}
     </div>}
     <p className="disclaimer"><Icon name="alert"/> No findings does not mean safe to ship. These checks assess only the evidence available.</p>
+    {focused.type !== "none" && <aside className="product-panel">
+      <div className="eyebrow">SUGGESTED NEXT STEP</div>
+      <h3>{focused.title}</h3>
+      <p>{focused.action === "fix" ? focused.fix : focused.verify}</p>
+      <button type="button" className="secondary" onClick={() => setPanel(focused.action === "fix" ? "findings" : "verify")}>{focused.action === "fix" ? "Review findings" : "Review unanswered questions"}</button>
+    </aside>}
     <div className="tabs" role="tablist" aria-label="Scan results">
-      {([["findings", "What needs fixing"], ["verify", "What needs checking"], ["coverage", "What we inspected"]] as const).map(([id, label]) =>
+      {([["findings", "What needs fixing"], ["verify", "What needs checking"], ["coverage", "What we inspected"], ["technologies", "Technologies"]] as const).map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={panel === id} className={panel === id ? "selected" : ""} onClick={() => setPanel(id)}>{label}</button>)}
     </div>
     <div className="tab-panel" role="tabpanel">
       {panel === "findings" && (report.findings.length ? [...report.findings].sort((a,b) => ["critical","high","medium","low","info"].indexOf(a.severity) - ["critical","high","medium","low","info"].indexOf(b.severity)).map(f => <FindingRow key={f.id} item={f}/>) : <div className="empty">No confirmed findings in the assessed areas. Check the coverage before deciding what to do next.</div>)}
       {panel === "verify" && (report.gaps.length ? report.gaps.map(g => <article key={g.id} className="gap"><span className="gap-icon"><Icon name="question"/></span><div><h3>{g.title}</h3><p>{g.summary}</p><div className="verify"><b>How to check:</b> {g.verify}</div></div></article>) : <div className="empty">No explicit unanswered controls surfaced. This is not full coverage.</div>)}
+      {panel === "technologies" && <div>
+        <h3>Recognised technologies</h3>
+        <p>Source declarations are not proof of live use. Website fingerprints do not verify installed plugins.</p>
+        {technologies.length ? technologies.map(t => <article className="gap" key={t.kind+":"+t.id}><div><h3>{t.id}</h3><p>{t.kind.replaceAll("-"," ")}{t.version ? " · "+t.version : " · version not established"}</p></div></article>) : <p>{inventory?.sourceInventory === "complete" ? "No supported technology identifiers were recognised in the inspected source." : "A source inventory was not available from this scan."}</p>}
+        {cmsFingerprints.map(o => <article className="gap" key={o.id}><div><h3>{o.title}</h3><p>{o.summary} — public fingerprint only.</p></div></article>)}
+      </div>}
       {panel === "coverage" && report.coverage.map((c: Coverage) => <div key={c.area} className="coverage"><span className={`coverage-dot ${c.status}`}/><div><b>{c.area.replaceAll("-", " ")}</b><p>{c.detail}</p></div><span className="coverage-status">{c.status.replace("-", " ")}</span></div>)}
     </div>
+    {!example && <ReportComparisonPanel report={report} />}
     {!example && <div className="disclaimer" style={{marginTop:24,display:"grid",gap:10}}>
-      <strong>Keep this project monitored in Cloud</strong>
-      <span>Monitor discovered AI models and relevant WordPress/Drupal security notices after this scan. Cloud stores only a source-free summary and recognised technology identifiers, with your consent. No GitHub Actions required.</span>
+      <strong>Keep an eye on this project with Ship Check Cloud</strong>
+      <span>Monitor discovered AI models and relevant WordPress/Drupal security notices after this scan. Cloud stores only a source-free summary and recognised technology identifiers, with your consent. No GitHub Actions required. Cloud monitoring is an optional service; planned price £5 per account per month (billing not yet enabled).</span>
       {report.monitoringHandoff
         ? <button type="button" className="primary" style={{justifySelf:"start"}} onClick={()=>{
             try {
               const encoded=encodeHandoff(report.monitoringHandoff!);
               window.location.assign("https://cloud-check.good-ship.co.uk/import#"+encoded);
             } catch(e) {setHandoffError(e instanceof Error?e.message:"Could not continue to Cloud.");}
-          }}>Keep this monitored <Icon name="arrow"/></button>
+          }}>Keep this project monitored <Icon name="arrow"/></button>
         : <span className="hint">Monitoring handoff isn't available from this scanner version yet. The scan report is still available to download.</span>}
       {handoffError && <span role="alert" className="form-error">{handoffError}</span>}
     </div>}
@@ -179,20 +203,20 @@ export default function Page() {
   return <main>
     <header className="masthead">
       <a className="wordmark" href="/" aria-label="Ship Check home"><span className="mark">✳</span><span>ship<span className="muted-mark">/</span>check</span></a>
-      <nav><a href="/source" target="_blank" rel="noreferrer">Source code ↗</a><a href="/guide" target="_blank" rel="noreferrer">CLI guide ↗</a></nav>
+      <nav><a href="https://cloud-check.good-ship.co.uk">Cloud Monitoring</a><a href="https://github.com/tomcwxyz/Ship-check/releases">Desktop</a><a href="/source" target="_blank" rel="noreferrer">Source code ↗</a><a href="/guide" target="_blank" rel="noreferrer">CLI guide ↗</a></nav>
     </header>
     <section className="hero">
       <div className="hero-content">
         <div className="eyebrow"><span className="live-dot"/> PUBLIC PLAYGROUND <span className="middot">·</span> NO LOGIN</div>
         <h1>Before you ship,<br/><em>check.</em></h1>
-        <p className="hero-lede">Scan a public GitHub repository or website. See what needs fixing, what remains unverified, and where to focus before you launch.</p>
+        <p className="hero-lede">{SITE_SCAN_AVAILABLE ? "Scan a public GitHub repository or website." : "Scan a public GitHub repository."} See what needs fixing, what remains unverified, and where to focus before you launch.</p>
       </div>
       <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one"/><div className="orbit orbit-two"/><div className="hero-symbol">✓</div><div className="orbit-note orbit-note-top">Understand</div><div className="orbit-note orbit-note-bottom">Improve</div></div>
     </section>
     <section className="scan-section" aria-labelledby="scan-title">
       <div className="section-index">01 / START HERE</div>
       <div className="scan-grid">
-        <div className="scan-intro"><h2 id="scan-title">A second pair<br/>of eyes.</h2><p>No installation or sign-up to scan a public GitHub repository or website. Choose to keep it monitored afterwards.</p><p className="micro">You get 3 scans per day. We don't keep your source code or scan history.</p></div>
+        <div className="scan-intro"><h2 id="scan-title">A second pair<br/>of eyes.</h2><p>No installation or sign-up to scan a public GitHub repository{SITE_SCAN_AVAILABLE ? " or website" : ""}. Choose to keep it monitored afterwards.</p><p className="micro">You get 3 scans per day. We don't keep your source code or scan history.</p></div>
         <form className="scan-card" onSubmit={scan}>
           <div className="mode-switch" role="group" aria-label="What to scan">
             <button type="button" aria-pressed={mode === "github"} className={mode === "github" ? "active" : ""} onClick={() => { setMode("github"); setUrl(""); setError(""); }}><Icon name="github"/> GitHub repo</button>
@@ -214,6 +238,10 @@ export default function Page() {
       <button className="example-link" type="button" onClick={showExample}>Explore example results <Icon name="arrow"/></button>
     </section>
     {report && <div id="results"><Results key={example ? "demo" : report.generatedAt} report={report} example={example} onReset={reset}/></div>}
+    <section className="example-section">
+      <div><div className="eyebrow">ONE TOOL, DIFFERENT WAYS TO CHECK</div><h2>Check for free. Monitor over time.</h2><p>Use Desktop or CLI for private and local projects. Keep recognised technologies monitored in Cloud without sending source code.</p><p>Cloud monitoring: planned £5/month per account. Billing is not yet enabled.</p></div>
+      <a className="example-link" href="https://cloud-check.good-ship.co.uk">Explore Cloud Monitoring <Icon name="arrow"/></a>
+    </section>
     <section className="principles">
       <div className="section-index">02 / OUR APPROACH</div>
       <h2>Clarity, not false confidence.</h2>
