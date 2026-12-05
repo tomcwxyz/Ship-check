@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from "react";
 import type { Coverage, Finding, ScanReport } from "../lib/types";
+import { selectFocusedReview } from "../lib/focus";
+import ReportComparisonPanel from "./ReportComparisonPanel";
 
 type Mode = "github" | "site";
 const SITE_SCAN_AVAILABLE = process.env.NEXT_PUBLIC_SHIP_CHECK_PLAYGROUND_SITE_SCANS_ENABLED === "1";
@@ -10,7 +12,8 @@ const demo: ScanReport = {
   schemaVersion: "0.1", tool: { name: "ship-check", version: "demo" },
   project: { path: "example/illustrative-next-app", fileCount: 28 },
   generatedAt: "2026-10-20T12:00:00.000Z",
-  checks: Array.from({ length: 18 }, (_, i) => ({ status: i < 12 ? "passed" : i < 16 ? "unverified" : "not-assessed" })),
+  packs: ["secure-build"], observations: [],
+  checks: Array.from({ length: 18 }, (_, i) => ({ checkId: `example.${i}`, status: i < 12 ? "passed" : i < 16 ? "unverified" : "not-assessed" })),
   summary: { total: 2, critical: 0, high: 1, medium: 1, low: 0, info: 0 },
   findings: [
     { id: "demo-auth", checkId: "example.auth", title: "Check access to a server endpoint",
@@ -25,8 +28,8 @@ const demo: ScanReport = {
     }
   ],
   gaps: [
-    { id: "demo-rls", title: "Database permissions not verified", summary: "Source evidence alone cannot establish the live database's permissions.", area: "database", verify: "Use a read-only metadata inspection to confirm grants and row-level security settings." },
-    { id: "demo-cron", title: "Background job authentication unverified", summary: "A scheduled endpoint may depend on a secret set at the host.", area: "access-control", verify: "Verify that the deployed cron route rejects requests without its expected credential." }
+    { id: "demo-rls", checkId:"example.rls", evidence:[], title: "Database permissions not verified", summary: "Source evidence alone cannot establish the live database's permissions.", area: "database", verify: "Use a read-only metadata inspection to confirm grants and row-level security settings." },
+    { id: "demo-cron", checkId:"example.cron", evidence:[], title: "Background job authentication unverified", summary: "A scheduled endpoint may depend on a secret set at the host.", area: "access-control", verify: "Verify that the deployed cron route rejects requests without its expected credential." }
   ],
   coverage: [
     { area: "code-security", status: "assessed", detail: "Selected source checks completed." },
@@ -109,8 +112,7 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
     if (typeof item.id !== "string" || typeof item.kind !== "string") return [];
     return [{id:item.id,kind:item.kind,version:typeof item.version === "string" ? item.version : undefined}];
   });
-  const nextFinding = [...report.findings].sort((a,b) => ["critical","high","medium","low","info"].indexOf(a.severity) - ["critical","high","medium","low","info"].indexOf(b.severity))[0];
-  const nextGap = report.gaps[0];
+  const focused = selectFocusedReview(report);
   const cmsFingerprints=(report.observations??[]).filter(o=>o.checkId==="runtime.cms-fingerprint" && /^runtime\.cms-fingerprint:(wordpress|drupal)$/.test(o.id));
   return <section className="results" aria-live="polite">
     <div className="results-head">
@@ -129,11 +131,11 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
       {cmsFingerprints.map(o=><p key={o.id}>{o.summary} No installed plugin or module versions were verified. To monitor them, install the connector on a website you administer.</p>)}
     </div>}
     <p className="disclaimer"><Icon name="alert"/> No findings does not mean safe to ship. These checks assess only the evidence available.</p>
-    {(nextFinding || nextGap) && <aside className="product-panel">
+    {focused.type !== "none" && <aside className="product-panel">
       <div className="eyebrow">SUGGESTED NEXT STEP</div>
-      <h3>{nextFinding ? nextFinding.title : nextGap.title}</h3>
-      <p>{nextFinding ? nextFinding.remediation.fix : nextGap.verify}</p>
-      <button type="button" className="secondary" onClick={() => setPanel(nextFinding ? "findings" : "verify")}>{nextFinding ? "Review findings" : "Review unanswered questions"}</button>
+      <h3>{focused.title}</h3>
+      <p>{focused.action === "fix" ? focused.fix : focused.verify}</p>
+      <button type="button" className="secondary" onClick={() => setPanel(focused.action === "fix" ? "findings" : "verify")}>{focused.action === "fix" ? "Review findings" : "Review unanswered questions"}</button>
     </aside>}
     <div className="tabs" role="tablist" aria-label="Scan results">
       {([["findings", "What needs fixing"], ["verify", "What needs checking"], ["coverage", "What we inspected"], ["technologies", "Technologies"]] as const).map(([id, label]) =>
@@ -150,6 +152,7 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
       </div>}
       {panel === "coverage" && report.coverage.map((c: Coverage) => <div key={c.area} className="coverage"><span className={`coverage-dot ${c.status}`}/><div><b>{c.area.replaceAll("-", " ")}</b><p>{c.detail}</p></div><span className="coverage-status">{c.status.replace("-", " ")}</span></div>)}
     </div>
+    {!example && <ReportComparisonPanel report={report} />}
     {!example && <div className="disclaimer" style={{marginTop:24,display:"grid",gap:10}}>
       <strong>Keep an eye on this project with Ship Check Cloud</strong>
       <span>Monitor discovered AI models and relevant WordPress/Drupal security notices after this scan. Cloud stores only a source-free summary and recognised technology identifiers, with your consent. No GitHub Actions required. Cloud monitoring is an optional service; planned price £5 per account per month (billing not yet enabled).</span>
