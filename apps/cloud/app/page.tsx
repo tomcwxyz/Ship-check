@@ -14,13 +14,12 @@ export default function Home() {
       </header>
       <section className="cloud-hero" aria-labelledby="cloud-title">
         <div>
-          <p className="eyebrow"><span className="live-dot" aria-hidden="true" />CLOUD · ALPHA 12 · OPT-IN HISTORY</p>
-          <h1 id="cloud-title">Keep track of what <em>changed.</em></h1>
+          <p className="eyebrow"><span className="live-dot" aria-hidden="true" />CLOUD MONITORING · OPTIONAL SERVICE</p>
+          <h1 id="cloud-title">Check for free. <em>Monitor over time.</em></h1>
           <p className="cloud-lede">
-            Ship Check starts with evidence where you build. The Cloud pilot is designed
-            to help you follow a project over time — without collecting your source code.
+            Ship Check Cloud follows recognised technologies and project history over time, without collecting your source code. Scan for free in the Playground, Desktop or CLI, then connect your project if you choose.
           </p>
-          <a className="cloud-cta" href="/dashboard">Open my projects →</a>
+          <a className="cloud-cta" href="/dashboard">Open my projects →</a><p><a href="https://check.good-ship.co.uk/">Run a free scan first →</a></p>
         </div>
         <div className="hero-instrument" aria-hidden="true">
           <span className="hero-symbol">✓</span>
@@ -31,7 +30,7 @@ export default function Home() {
         <p className="section-index">01 / WHAT IT KEEPS</p>
         <h2 id="boundary-heading">Useful history. Your source stays with you.</h2>
         <p>
-          The initial Cloud boundary accepts only deliberately synced assurance metadata.
+          The Cloud boundary accepts only deliberately synced assurance metadata.
           It does not store application source, full findings, credentials or evidence excerpts.
         </p>
         <div className="boundary-grid">
@@ -58,16 +57,13 @@ export default function Home() {
         </div>
       </section>
       <section className="cloud-next" aria-labelledby="next-heading">
-        <p className="section-index">02 / PILOT STATUS</p>
+        <p className="section-index">02 / CLOUD MONITORING</p>
         <h2 id="next-heading">Built for ongoing understanding.</h2>
         <p>
-          Cloud sign-in, a browsable project timeline and scheduled vulnerability alerts
-          are not available through this pilot landing page yet.
-          The metadata API and optional CI sync are foundations for those features.
+          Connect a scan to follow known AI models, WordPress and Drupal component advisories and changes in scan coverage. Re-scan when your source changes; Cloud does not continually pull your code.
         </p>
         <p className="cloud-note">
-          Until the hosted database and authentication have been verified end-to-end,
-          Cloud should not be treated as an active monitoring or alerting service.
+          Planned subscription: £5 per account per month for up to 20 monitored projects. Billing is not yet enabled. Monitoring remains in pilot; CMS connector and notification delivery are being validated.
         </p>
       </section>
       <footer className="cloud-footer">
