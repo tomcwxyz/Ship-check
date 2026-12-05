@@ -4,6 +4,8 @@ import { cloudRuntime } from "../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../lib/neonAuth";
 import Tokens from "./Tokens";
 import SignOut from "./SignOut";
+import BillingPreview from "./BillingPreview";
+import { previewConfig } from "../../lib/billingPreview";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export default async function Dashboard() {
       <h1>Your projects.</h1>
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
+    {previewConfig() && <BillingPreview />}
     {list.projects.length === 0 && <Tokens firstProject />}
     <section className="dashboard-panel" id="cloud-projects">
       <p className="section-index">{list.projects.length === 0 ? "02" : "01"} / PROJECT HISTORY</p>
