@@ -30,7 +30,8 @@ export async function POST(request:Request) {
         customer=created.id;
         await tx.query("INSERT INTO ship_check_billing_preview(account_id,stripe_customer_id) VALUES($1,$2)",[account.id,customer]);
       }
-      const portal=async()=>checkoutUrl((await stripeTestRequest(config,"billing_portal/sessions",{customer,return_url:origin+"/dashboard"})).url,"billing.stripe.com");
+      const customerId=customer;
+      const portal=async()=>checkoutUrl((await stripeTestRequest(config,"billing_portal/sessions",{customer:customerId,return_url:origin+"/dashboard"})).url,"billing.stripe.com");
       if(operation==="portal") return portal();
       const price=await stripeTestRequest(config,"prices/"+config.price);
       if(!isMonthlyPrice(price,config.price)) throw new Error("Incorrect test price.");
