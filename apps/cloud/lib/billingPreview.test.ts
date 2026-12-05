@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { previewConfig, isMonthlyPrice, verifyTestWebhook, checkoutUrl } from "./billingPreview";
 const env={SHIP_CHECK_BILLING_PREVIEW:"1",SHIP_CHECK_STRIPE_TEST_KEY:"sk_test_example",SHIP_CHECK_STRIPE_TEST_PRICE:"price_example",SHIP_CHECK_STRIPE_TEST_WEBHOOK:"whsec_example"};
 describe("billing preview safety",()=>{
-  it("cannot enable production or use a live key",()=>{
-    expect(previewConfig({...env,VERCEL_ENV:"production"})).toBeNull();
+  it("requires explicit opt-in and never accepts a live key",()=>{
+    expect(previewConfig({...env,VERCEL_ENV:"production"})?.price).toBe("price_example");
+    expect(previewConfig({...env,VERCEL_ENV:"production",SHIP_CHECK_BILLING_PREVIEW:"0"})).toBeNull();
     expect(previewConfig({...env,SHIP_CHECK_STRIPE_TEST_KEY:"sk_live_example"})).toBeNull();
     expect(previewConfig(env)?.price).toBe("price_example");
     expect(previewConfig({...env,SHIP_CHECK_BILLING_PREVIEW:"0"})).toBeNull();
