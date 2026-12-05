@@ -21,10 +21,10 @@ export default async function Dashboard() {
   return <main className="cloud-shell">
     <header className="masthead">
       <a className="wordmark" href="/"><span className="wordmark-mark">✳</span><span>ship<span className="wordmark-slash">/</span>check</span></a>
-      <nav><a href="/dashboard">Projects</a><SignOut /></nav>
+      <nav><a href="https://check.good-ship.co.uk/">Free scans</a><a href="/dashboard">Projects</a><SignOut /></nav>
     </header>
     <section className="dashboard-intro">
-      <p className="eyebrow">CLOUD · ALPHA 12 · PRIVATE HISTORY</p>
+      <p className="eyebrow">CLOUD MONITORING · PRIVATE HISTORY</p>
       <h1>Your projects.</h1>
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
@@ -42,15 +42,15 @@ export default async function Dashboard() {
         </a>)}
       </div> : <div className="dashboard-empty">
         <h3>Your first project will appear here after you send a scan summary.</h3>
-        <p>First create a <b>Desktop or CI sync token</b> in the connections section above. Then run Ship Check Desktop on your computer and choose <b>Send summary to Cloud</b> after reviewing the results. Only source-free metadata is uploaded, and nothing is sent automatically.</p>
-        <p><b>Using the command line instead?</b> <code>npx --yes @good-ship/ship-check@0.0.0-alpha.12 scan .</code> runs a <em>local scan only</em>; it does not connect your account or upload a result. Follow the <a href="https://github.com/tomcwxyz/Ship-check/blob/main/docs/CLOUD_MONITORING.md">Cloud monitoring guide</a> for explicit CLI or scheduled CI syncing.</p>
+        <p>Run a free scan in the <a href="https://check.good-ship.co.uk/">Playground</a> and choose <b>Keep this project monitored</b>, or create a <b>Desktop or CI sync token</b> in the connections section above. Then run Ship Check Desktop on your computer and choose <b>Send summary to Cloud</b> after reviewing the results. Only source-free metadata is uploaded, and nothing is sent automatically.</p>
+        <p><b>Using the command line instead?</b> <code>npx --yes @good-ship/ship-check@alpha scan .</code> runs a <em>local scan only</em>; it does not connect your account or upload a result. Follow the <a href="https://github.com/tomcwxyz/Ship-check/blob/main/docs/CLOUD_MONITORING.md">Cloud monitoring guide</a> for explicit CLI or scheduled CI syncing.</p>
         <p><a href="#cloud-connections">Go to Cloud connection tokens ↑</a></p>
       </div>}
       {list.nextCursor && <p>Showing the first 100 projects. API pagination is available.</p>}
     </section>
     {list.projects.length > 0 && <Tokens />}
     <footer className="cloud-footer">
-      Ship Check Alpha 12 · No safety scores · <a href="https://github.com/tomcwxyz/Ship-check">Open source</a>
+      Ship Check Cloud · No safety scores · <a href="https://github.com/tomcwxyz/Ship-check">Open source</a>
     </footer>
   </main>;
 }
