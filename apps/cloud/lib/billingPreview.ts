@@ -3,8 +3,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 export const MONTHLY_PRICE_PENCE = 500;
 export const MONITORED_PROJECT_ALLOWANCE = 20;
 
-export function previewConfig(env: NodeJS.ProcessEnv = process.env) {
-  if (env.VERCEL_ENV === "production" || env.SHIP_CHECK_BILLING_PREVIEW !== "1") return null;
+export function previewConfig(env: Record<string, string | undefined> = process.env) {
+  if (env.SHIP_CHECK_BILLING_PREVIEW !== "1") return null;
   const key = env.SHIP_CHECK_STRIPE_TEST_KEY;
   const price = env.SHIP_CHECK_STRIPE_TEST_PRICE;
   const webhook = env.SHIP_CHECK_STRIPE_TEST_WEBHOOK;
