@@ -2,26 +2,7 @@
 
 import {useEffect,useState} from "react";
 
-const KEY="ship-check-pending-monitoring-handoff";
-type Handoff={
-  schemaVersion:"ship-check-monitoring-handoff/0.1";
-  metadata:unknown;
-  inventory:{schemaVersion:"ship-check-technology-inventory/0.1";components:unknown[];sourceInventory:string;siteHints?:unknown[]};
-};
-
-function decodeHandoff(encoded:string):Handoff {
-  if(!/^[A-Za-z0-9_-]{1,24000}$/.test(encoded)) throw new Error("This scan handoff is too large or invalid.");
-  const input=encoded.replace(/-/g,"+").replace(/_/g,"/");
-  const text=new TextDecoder().decode(Uint8Array.from(atob(input),char=>char.charCodeAt(0)));
-  const value:unknown=JSON.parse(text);
-  if(!value||typeof value!=="object"||Array.isArray(value)) throw new Error("Unrecognised scan handoff.");
-  const data=value as Record<string,unknown>;
-  if(data.schemaVersion!=="ship-check-monitoring-handoff/0.1"||
-    !data.inventory||typeof data.inventory!=="object"||Array.isArray(data.inventory)||
-    !Array.isArray((data.inventory as Record<string,unknown>).components))
-    throw new Error("Unrecognised scan handoff.");
-  return data as Handoff;
-}
+import {KEY,readDraft,writeDraft,type Handoff} from "../../lib/monitoringDraft";
 
 export default function ImportScanPage() {
   const [handoff,setHandoff]=useState<Handoff|null>(null);
@@ -29,24 +10,29 @@ export default function ImportScanPage() {
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const [result,setResult]=useState<string|null>(null);
+  const [ready,setReady]=useState(false);
   useEffect(()=>{
     try {
       const encoded=window.location.hash.slice(1);
-      const saved=encoded||window.sessionStorage.getItem(KEY)||"";
-      if(!saved) return;
-      const parsed=decodeHandoff(saved);
-      setHandoff(parsed);
-      window.sessionStorage.setItem(KEY,saved);
+      const draft=readDraft(window.sessionStorage,encoded);
+      if(!draft)return;
+      writeDraft(window.sessionStorage,draft);
+      setHandoff(draft.handoff);
+      setName(draft.displayName);
       if(encoded) window.history.replaceState(null,"","/import");
     } catch {
-      window.sessionStorage.removeItem(KEY);
-      setError("This scan handoff is invalid. Run a fresh scan in Playground.");
-    }
+      setError("This scan handoff could not be saved. Enable browser session storage or run a fresh scan in Playground.");
+    } finally {setReady(true);}
   },[]);
+  function editName(value:string){
+    setName(value);
+    if(handoff){try{writeDraft(window.sessionStorage,{handoff,displayName:value});}catch{setError("Could not preserve this draft in your browser.");}}
+  }
   async function save(){
     if(!handoff||busy||!name.trim())return;
     setBusy(true);setError("");
     try {
+      writeDraft(window.sessionStorage,{handoff,displayName:name.trim()});
       const response=await fetch("/api/monitoring/import",{
         method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},
         body:JSON.stringify({handoff,displayName:name.trim()})
@@ -78,7 +64,7 @@ export default function ImportScanPage() {
       <p>Continue from the Playground into your own Cloud account. Planned pricing is £5 per account per month; billing is not yet enabled. Only a source-free scan summary, identified AI models and CMS components, and public website hints are shared. We never transfer the full report or source files.</p>
     </section>
     <section className="dashboard-panel">
-      {result ? <>
+      {!ready ? <p role="status">Restoring your scan…</p> : result ? <>
         <h2>Monitoring enabled.</h2>
         <p>Your project is in Cloud. You'll see new notices independently of future scans. Re-run and share a scan to update its discovered inventory.</p>
         <p><a className="cloud-cta" href={"/dashboard/projects/"+result}>View monitored project</a></p>
@@ -86,11 +72,11 @@ export default function ImportScanPage() {
         <h2>Save this project</h2>
         <p>{handoff.inventory.components.length} source-declared technologies · {(handoff.inventory.siteHints??[]).length} website fingerprints. Empty inventories are still valid: a scan may find nothing that can be monitored.</p>
         <label style={{display:"grid",gap:8,maxWidth:450}}>Project name
-          <input style={{padding:12,borderRadius:7,border:"1px solid #aab9ad",font:"inherit"}} value={name} maxLength={120} onChange={e=>setName(e.target.value)} />
+          <input style={{padding:12,borderRadius:7,border:"1px solid #aab9ad",font:"inherit"}} value={name} maxLength={120} disabled={busy} onChange={e=>editName(e.target.value)} />
         </label>
         <p>Monitoring is optional. Selecting the button below gives Cloud permission to retain this minimal inventory and compare it with provider notices. Public CMS recognition does not verify plugin versions.</p>
         <button className="auth-primary" type="button" onClick={()=>void save()} disabled={busy||!name.trim()}>{busy?"Connecting…":"Keep this project monitored"}</button>
-        <p className="auth-help">You'll be asked to sign in if necessary. No GitHub Actions or repository access is required.</p>
+        <p className="auth-help">You'll be asked to sign in if necessary. Your chosen project name and scan will be waiting for you when you return. No GitHub Actions or repository access is required.</p>
       </> : <>
         <h2>No scan ready to connect</h2>
         <p>Run a scan in the <a href="https://check.good-ship.co.uk">Playground</a>, then choose <strong>Keep this project monitored</strong> in the results.</p>
