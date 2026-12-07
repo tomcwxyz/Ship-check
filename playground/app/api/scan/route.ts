@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   try {
     await claimAnonymousScan(request);
     const report = await scanInSandbox(source, vulnerabilityIntelligence);
-    return NextResponse.json({ report }, { headers });
+    return NextResponse.json({ report, projectName: (source.kind === "github" ? source.label.split("/")[1] : source.label).slice(0,120) }, { headers });
   } catch (cause) {
     if (cause instanceof RateLimited) return error(429, cause.message);
     if (cause instanceof ScanStageError) {

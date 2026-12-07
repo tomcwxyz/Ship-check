@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Coverage, Finding, ScanReport } from "../lib/types";
 import { selectFocusedReview } from "../lib/focus";
 import ReportComparisonPanel from "./ReportComparisonPanel";
@@ -93,15 +93,15 @@ function FindingRow({ item }: { item: Finding }) {
     </div>}
   </article>;
 }
-function encodeHandoff(value: NonNullable<ScanReport["monitoringHandoff"]>):string {
-  const bytes=new TextEncoder().encode(JSON.stringify(value));
+function encodeHandoff(value: NonNullable<ScanReport["monitoringHandoff"]>, displayName:string):string {
+  const bytes=new TextEncoder().encode(JSON.stringify({handoff:value,displayName}));
   if(bytes.byteLength>18_000) throw new Error("This scan has too much metadata for browser handoff.");
   let raw="";
   for(const byte of bytes) raw+=String.fromCharCode(byte);
   return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 }
 
-function Results({ report, example, onReset }: { report: ScanReport; example: boolean; onReset: () => void }) {
+function Results({ report, example, projectName, onReset }: { report: ScanReport; example: boolean; projectName: string; onReset: () => void }) {
   const [panel, setPanel] = useState<Panel>("findings");
   const [handoffError,setHandoffError]=useState("");
   const notAssessed = useMemo(() => report.coverage.filter(c => c.status === "not-assessed").length, [report]);
@@ -117,8 +117,8 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
   return <section className="results" aria-live="polite">
     <div className="results-head">
       <div><div className="eyebrow">{example ? "ILLUSTRATIVE DEMONSTRATION · NOT A REAL SCAN" : "SCAN COMPLETED"}</div>
-        <h2>{example ? "Here's what the results look like." : "Your project review"}</h2>
-        <p className="subtle">{report.project.path} · {report.checks.length} checks · {example ? "Example findings only" : "Ship-check " + report.tool.version}</p>
+        <h2>{example ? "Here's what the results look like." : `Review of ${projectName}`}</h2>
+        <p className="subtle">{example ? report.project.path : projectName} · {report.checks.length} checks · {example ? "Example findings only" : "Ship-check " + report.tool.version}</p>
       </div><button className="quiet" onClick={onReset}>↶ New scan</button>
     </div>
     <div className="stats">
@@ -159,7 +159,7 @@ function Results({ report, example, onReset }: { report: ScanReport; example: bo
       {report.monitoringHandoff
         ? <button type="button" className="primary" style={{justifySelf:"start"}} onClick={()=>{
             try {
-              const encoded=encodeHandoff(report.monitoringHandoff!);
+              const encoded=encodeHandoff(report.monitoringHandoff!,projectName);
               window.location.assign("https://cloud-check.good-ship.co.uk/import#"+encoded);
             } catch(e) {setHandoffError(e instanceof Error?e.message:"Could not continue to Cloud.");}
           }}>Keep this project monitored <Icon name="arrow"/></button>
@@ -183,6 +183,14 @@ export default function Page() {
   const [error, setError] = useState("");
   const [report, setReport] = useState<ScanReport | null>(null);
   const [example, setExample] = useState(false);
+  const [projectName,setProjectName]=useState("");
+  const resultsRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!report||!resultsRef.current)return;
+    const node=resultsRef.current;
+    node.focus({preventScroll:true});
+    node.scrollIntoView({block:"start",behavior:"instant"});
+  },[report]);
   async function scan(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (busy) return;
     setError(""); setBusy(true); setReport(null);
@@ -191,14 +199,14 @@ export default function Page() {
         body: JSON.stringify({ kind: mode, url, vulnerabilityIntelligence }), cache: "no-store" });
       const data: unknown = await response.json();
       if (!data || typeof data !== "object") throw new Error("An unexpected response was received.");
-      const payload = data as { report?: ScanReport; error?: string };
+      const payload = data as { report?: ScanReport; projectName?: string; error?: string };
       if (!response.ok || !payload.report) throw new Error(payload.error || "Scan could not complete.");
+      setProjectName(payload.projectName?.trim().slice(0,120) || "My monitored project");
       setExample(false); setReport(payload.report);
-      document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Scan failed."); }
     finally { setBusy(false); }
   }
-  function showExample() { setError(""); setExample(true); setReport(demo); }
+  function showExample() { if(busy)return; setError(""); setExample(true); setReport(demo); }
   function reset() { setReport(null); setExample(false); setError(""); window.scrollTo({ top: 0, behavior: "smooth" }); }
   return <main>
     <header className="masthead">
@@ -219,25 +227,26 @@ export default function Page() {
         <div className="scan-intro"><h2 id="scan-title">A second pair<br/>of eyes.</h2><p>No installation or sign-up to scan a public GitHub repository{SITE_SCAN_AVAILABLE ? " or website" : ""}. Choose to keep it monitored afterwards.</p><p className="micro">You get 3 scans per day. We don't keep your source code or scan history.</p></div>
         <form className="scan-card" onSubmit={scan}>
           <div className="mode-switch" role="group" aria-label="What to scan">
-            <button type="button" aria-pressed={mode === "github"} className={mode === "github" ? "active" : ""} onClick={() => { setMode("github"); setUrl(""); setError(""); }}><Icon name="github"/> GitHub repo</button>
-            <button type="button" disabled={!SITE_SCAN_AVAILABLE} title={SITE_SCAN_AVAILABLE ? "Scan a public website" : "Website scanning is being safety-tested"} aria-pressed={mode === "site"} className={mode === "site" ? "active" : ""} onClick={() => { setMode("site"); setUrl(""); setError(""); setVulnerabilityIntelligence(false); }}><Icon name="globe"/> Website</button>
+            <button type="button" disabled={busy} aria-pressed={mode === "github"} className={mode === "github" ? "active" : ""} onClick={() => { setMode("github"); setUrl(""); setError(""); }}><Icon name="github"/> GitHub repo</button>
+            <button type="button" disabled={busy||!SITE_SCAN_AVAILABLE} title={SITE_SCAN_AVAILABLE ? "Scan a public website" : "Website scanning is being safety-tested"} aria-pressed={mode === "site"} className={mode === "site" ? "active" : ""} onClick={() => { setMode("site"); setUrl(""); setError(""); setVulnerabilityIntelligence(false); }}><Icon name="globe"/> Website</button>
           </div>
           <label htmlFor="project-url">{mode === "github" ? "Public GitHub repository" : "Public website URL"}</label>
-          <input id="project-url" type="text" autoComplete="off" spellCheck={false} maxLength={500} required value={url} onChange={e => setUrl(e.target.value)} placeholder={mode === "github" ? "https://github.com/owner/repository" : "https://your-app.example"} />
+          <input id="project-url" disabled={busy} type="text" autoComplete="off" spellCheck={false} maxLength={500} required value={url} onChange={e => setUrl(e.target.value)} placeholder={mode === "github" ? "https://github.com/owner/repository" : "https://your-app.example"} />
           <p className="hint">{mode === "github" ? "Selected source and configuration checks. Private repositories aren't supported yet." : "Reads public HTTPS metadata and a small HTML sample to suggest WordPress or Drupal. Does not inspect installed plugins or perform vulnerability probing."}</p>
-          {mode === "github" && <label className="hint" style={{display:"flex",gap:"0.65rem",alignItems:"flex-start",cursor:"pointer"}}><input type="checkbox" checked={vulnerabilityIntelligence} onChange={e=>setVulnerabilityIntelligence(e.target.checked)} style={{width:"auto",marginTop:"0.2rem"}} /><span><b>Check known dependency vulnerabilities (optional)</b><br/>This may send package names and versions to OSV and request official Node.js release information. It does not send application source files. Networked checking may take longer.</span></label>}
+          {mode === "github" && <label className="hint" style={{display:"flex",gap:"0.65rem",alignItems:"flex-start",cursor:"pointer"}}><input type="checkbox" disabled={busy} checked={vulnerabilityIntelligence} onChange={e=>setVulnerabilityIntelligence(e.target.checked)} style={{width:"auto",marginTop:"0.2rem"}} /><span><b>Check known dependency vulnerabilities (optional)</b><br/>This may send package names and versions to OSV and request official Node.js release information. It does not send application source files. Networked checking may take longer.</span></label>}
           {error && <div className="form-error" role="alert">{error}</div>}
           <button type="submit" className="primary" disabled={busy || !url.trim()}><Icon name="scan"/>{busy ? "Running bounded checks…" : "Check my project"}<Icon name="arrow"/></button>
+          {report&&!example&&<div className="scan-complete" role="status"><strong>Scan complete.</strong> {report.findings.length} findings · {report.gaps.length} to verify. <a href="#results">View results</a></div>}
           {busy && <p className="hint" role="status">An isolated, temporary scan is running. This may take a little time; keep this tab open.</p>}
           <div className="form-foot"><span><Icon name="tick"/> No account</span><span><Icon name="tick"/> No permanent storage</span></div>
         </form>
       </div>
     </section>
-    <section className="example-section">
+    {report && <div id="results" ref={resultsRef} tabIndex={-1} aria-label="Scan results"><Results key={example ? "demo" : report.generatedAt} report={report} example={example} projectName={projectName} onReset={reset}/></div>}
+    {!report&&<section className="example-section">
       <div><div className="eyebrow">JUST LOOKING?</div><h2>See what you'd get.</h2><p>Explore a clearly labelled, illustrative report first. No scan allowance used.</p></div>
-      <button className="example-link" type="button" onClick={showExample}>Explore example results <Icon name="arrow"/></button>
-    </section>
-    {report && <div id="results"><Results key={example ? "demo" : report.generatedAt} report={report} example={example} onReset={reset}/></div>}
+      <button className="example-link" type="button" disabled={busy} onClick={showExample}>Explore example results <Icon name="arrow"/></button>
+    </section>}
     <section className="example-section">
       <div><div className="eyebrow">ONE TOOL, DIFFERENT WAYS TO CHECK</div><h2>Check for free. Monitor over time.</h2><p>Use Desktop or CLI for private and local projects. Keep recognised technologies monitored in Cloud without sending source code.</p><p>Cloud monitoring: planned £5/month per account. Billing is not yet enabled.</p></div>
       <a className="example-link" href="https://cloud-check.good-ship.co.uk">Explore Cloud Monitoring <Icon name="arrow"/></a>
