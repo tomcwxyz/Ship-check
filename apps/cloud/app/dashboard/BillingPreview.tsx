@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 
-export default function BillingPreview(){
+export default function BillingPreview({active=false}:{active?:boolean}){
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   async function open(action:"checkout"|"portal"){
@@ -20,9 +20,11 @@ export default function BillingPreview(){
   return <section className="dashboard-panel">
     <p className="section-index">BILLING TEST ONLY</p>
     <h2>Cloud Monitoring · £5/month</h2>
-    <p>Test-mode subscription checkout. No real payments or monitoring entitlements are changed by this preview.</p>
-    <button type="button" className="auth-primary" disabled={busy} onClick={()=>void open("checkout")}>Test subscription checkout</button>
-    <p><button type="button" disabled={busy} onClick={()=>void open("portal")}>Manage test subscription</button></p>
+    <p>Test-mode subscription checkout. No real payments are taken. An active test subscription unlocks Cloud Monitoring.</p>
+    <button type="button" className="auth-primary" disabled={busy} onClick={()=>void open(active?"portal":"checkout")}>{active?"Manage test subscription":"Start test subscription"}</button>
+    {active&&<p role="status">Test subscription active.</p>}
+    {active&&<p><a href="/import">Return to your scan draft</a></p>}
+    {!active&&<p><button type="button" disabled={busy} onClick={()=>void open("portal")}>Manage existing subscription</button></p>}
     {error&&<p role="alert">{error}</p>}
   </section>;
 }

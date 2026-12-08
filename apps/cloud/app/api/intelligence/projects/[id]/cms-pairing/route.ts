@@ -1,3 +1,4 @@
+import { hasCloudSubscription, subscriptionRequired } from "../../../../../../lib/entitlements";
 import { cloudDatabase, cloudRuntime, cloudTechnologyRateLimit } from "../../../../../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../../../../../lib/neonAuth";
 import { createPairing } from "../../../../../../lib/cmsConnectors";
@@ -17,5 +18,6 @@ export async function POST(request:Request,context:{params:Promise<{id:string}>}
  let project;
  try{project=await cloudRuntime().historyService.getProject(principal,id);}
  catch{return Response.json({error:"Not found"},{status:404,headers});}
- return Response.json(await createPairing(cloudDatabase(),id,project.accountId),{headers});
+ if(!(await hasCloudSubscription(cloudDatabase(),project.accountId))) return Response.json({error:subscriptionRequired},{status:402,headers});
+  return Response.json(await createPairing(cloudDatabase(),id,project.accountId),{headers});
 }

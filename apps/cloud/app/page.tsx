@@ -63,7 +63,7 @@ export default function Home() {
           Connect a scan to follow known AI models, WordPress and Drupal component advisories and changes in scan coverage. Re-scan when your source changes; Cloud does not continually pull your code.
         </p>
         <p className="cloud-note">
-          Planned subscription: £5 per account per month for up to 20 monitored projects. Billing is not yet enabled. Monitoring remains in pilot; CMS connector and notification delivery are being validated.
+          Subscription: £5 per account per month for up to 20 monitored projects. Checkout currently uses Stripe test mode; no real payments are taken. Monitoring remains in pilot; CMS connector and notification delivery are being validated.
         </p>
       </section>
       <footer className="cloud-footer">

@@ -1,3 +1,4 @@
+import { hasCloudSubscription, subscriptionRequired } from "../../../../../lib/entitlements";
 import { cloudDatabase, cloudRuntime, cloudTechnologyRateLimit } from "../../../../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../../../../lib/neonAuth";
 import { getTechnologyInventory, parseComponents, saveTechnologyInventory, setAutomaticDiscovery, stopTechnologyMonitoring } from "../../../../../lib/technologyMonitoring";
@@ -43,6 +44,7 @@ async function handle(request: Request, context: Context): Promise<Response> {
     } catch { return error(404, "Project not found."); }
 
     const db = cloudDatabase();
+    if (method !== "DELETE" && !(await hasCloudSubscription(db,project.accountId))) return error(402,subscriptionRequired);
     if (method === "GET") {
       return Response.json(await getTechnologyInventory(db, id, project.accountId), { headers: RESPONSE_HEADERS });
     }

@@ -19,6 +19,7 @@ import {
 
 export type CloudRuntimeOptions = {
   authenticateSession: CloudHistoryWebAuthenticator;
+  hasSubscription?: (authSubjectHash: string) => Promise<boolean>;
   database?: CloudHistoryDatabase;
   postgres?: Omit<PgCloudHistoryDatabaseOptions, "pool">;
   allowedOrigins?: string[];
@@ -89,6 +90,7 @@ export function createCloudRuntime(options: CloudRuntimeOptions): CloudRuntime {
     tokenStore,
     {
       authenticateSession: options.authenticateSession,
+      ...(options.hasSubscription ? {hasSubscription: options.hasSubscription} : {}),
       ...(options.allowedOrigins
         ? { allowedOrigins: options.allowedOrigins }
         : {}),

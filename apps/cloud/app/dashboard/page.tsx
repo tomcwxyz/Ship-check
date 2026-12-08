@@ -1,6 +1,7 @@
+import { hasCloudSubscription } from "../../lib/entitlements";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { cloudRuntime } from "../../lib/cloudRuntime";
+import { cloudDatabase, cloudRuntime } from "../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../lib/neonAuth";
 import Tokens from "./Tokens";
 import SignOut from "./SignOut";
@@ -18,7 +19,8 @@ export default async function Dashboard() {
     authSubjectHash: subjectHash(identity.id)
   };
   const runtime = cloudRuntime();
-  await runtime.historyService.resolveAccount(principal);
+  const account = await runtime.historyService.resolveAccount(principal);
+  const active = await hasCloudSubscription(cloudDatabase(),account.id);
   const list = await runtime.historyService.listProjects(principal, { schemaVersion: "0.1", limit: 100 });
   return <main className="cloud-shell">
     <header className="masthead">
@@ -30,7 +32,9 @@ export default async function Dashboard() {
       <h1>Your projects.</h1>
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
-    {previewConfig() && <BillingPreview />}
+    {previewConfig() ? <BillingPreview active={active} /> : <section className="dashboard-panel"><h2>Cloud subscriptions</h2><p>Checkout is temporarily unavailable. Free scans remain available.</p></section>}
+    {!active && <section className="dashboard-panel"><h2>Subscribe to unlock Cloud Monitoring</h2><p>Connect projects, sync scans and follow technology notices once your subscription is active. Existing project history is retained.</p></section>}
+    {active && <>
     {list.projects.length === 0 && <Tokens firstProject />}
     <section className="dashboard-panel" id="cloud-projects">
       <p className="section-index">{list.projects.length === 0 ? "02" : "01"} / PROJECT HISTORY</p>
@@ -52,6 +56,7 @@ export default async function Dashboard() {
       {list.nextCursor && <p>Showing the first 100 projects. API pagination is available.</p>}
     </section>
     {list.projects.length > 0 && <Tokens />}
+    </>}
     <footer className="cloud-footer">
       Ship Check Cloud · No safety scores · <a href="https://github.com/tomcwxyz/Ship-check">Open source</a>
     </footer>

@@ -43,7 +43,7 @@ export async function claimPairing(db:CloudHistoryDatabase,token:string,cms:"wor
  const outcome=await db.transaction(async tx=>{
   const pairing=await tx.query<{id:string;project_id:string;account_id:string}>(
    `SELECT id,project_id,account_id FROM ship_check_cms_pairings
-     WHERE token_hash=$1 AND expires_at>now() AND consumed_at IS NULL FOR UPDATE`,[hashToken(token)]);
+     WHERE token_hash=$1 AND expires_at>now() AND consumed_at IS NULL AND EXISTS (SELECT 1 FROM ship_check_billing_preview b WHERE b.account_id=ship_check_cms_pairings.account_id AND b.subscription_status='active' AND b.subscription_id IS NOT NULL) FOR UPDATE`,[hashToken(token)]);
   const row=pairing.rows[0];if(!row) return false;
   await tx.query("UPDATE ship_check_cms_pairings SET consumed_at=now() WHERE id=$1",[row.id]);
   await tx.query(
@@ -57,7 +57,7 @@ export async function saveCmsInventory(db:CloudHistoryDatabase,token:string,comp
  return db.transaction(async tx=>{
   const found=await tx.query<{id:string;project_id:string;cms:"wordpress"|"drupal"}>(
    `SELECT id,project_id,cms FROM ship_check_cms_connectors
-     WHERE token_hash=$1 AND revoked_at IS NULL FOR UPDATE`,[hashToken(token)]);
+     WHERE token_hash=$1 AND revoked_at IS NULL AND EXISTS (SELECT 1 FROM ship_check_billing_preview b WHERE b.account_id=ship_check_cms_connectors.account_id AND b.subscription_status='active' AND b.subscription_id IS NOT NULL) FOR UPDATE`,[hashToken(token)]);
   const connector=found.rows[0];if(!connector) return false;
   if(components.some(c=>connector.cms==="wordpress"?!c.kind.startsWith("wordpress-"):c.kind!=="drupal-package")) return false;
   await tx.query("DELETE FROM ship_check_cms_components WHERE connector_id=$1",[connector.id]);

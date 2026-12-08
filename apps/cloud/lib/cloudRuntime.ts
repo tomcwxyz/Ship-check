@@ -1,3 +1,4 @@
+import { hasCloudSubscription } from "./entitlements";
 import { createHash } from "node:crypto";
 import {
   type CloudR0RateLimitContext,
@@ -41,6 +42,10 @@ function state(): State {
     const runtime = createCloudRuntime({
       database: db,
       authenticateSession: authenticateNeonSession,
+      hasSubscription: async authSubjectHash => {
+        const account = (await db.query<{id:string}>("SELECT id FROM ship_check_accounts WHERE auth_subject_hash=$1",[authSubjectHash])).rows[0];
+        return account ? hasCloudSubscription(db,account.id) : false;
+      },
       allowedOrigins: (process.env.SHIP_CHECK_ALLOWED_ORIGINS ?? "")
         .split(",").map(x => x.trim()).filter(Boolean),
       rateLimit: (context) => persistentRateLimit(db, context),

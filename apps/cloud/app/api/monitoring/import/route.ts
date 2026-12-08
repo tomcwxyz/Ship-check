@@ -1,3 +1,4 @@
+import { hasCloudSubscription, subscriptionRequired } from "../../../../lib/entitlements";
 import { ProjectHistoryMetadataSchema } from "@ship-check/schemas";
 import { cloudDatabase, cloudRuntime, cloudTechnologyRateLimit } from "../../../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../../../lib/neonAuth";
@@ -88,6 +89,8 @@ export async function POST(request:Request):Promise<Response> {
     } catch { return fail(400,"The scan inventory could not be verified."); }
 
     const principal={schemaVersion:"0.1" as const,authSubjectHash:subjectHash(identity.id)};
+    const account=await cloudRuntime().historyService.resolveAccount(principal);
+    if(!(await hasCloudSubscription(cloudDatabase(),account.id))) return fail(402,subscriptionRequired);
     const result=await cloudRuntime().historyService.connectProject(principal,{
       schemaVersion:"0.1",event:metadata,retention:"90-days",
       ...(body.displayName?{displayName:(body.displayName as string).trim()}:{})

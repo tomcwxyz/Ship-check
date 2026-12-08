@@ -1,3 +1,4 @@
+import { hasCloudSubscription, subscriptionRequired } from "../../../../../../lib/entitlements";
 import { createCloudApiTokenStore } from "@ship-check/adapters";
 import { cloudDatabase, cloudTechnologyRateLimit } from "../../../../../../lib/cloudRuntime";
 import { parseComponents, syncDiscoveredTechnologyInventory } from "../../../../../../lib/technologyMonitoring";
@@ -50,6 +51,7 @@ export async function POST(request: Request, context: Context): Promise<Response
     const db=cloudDatabase();
     const authenticated=await createCloudApiTokenStore(db).authenticateToken(token);
     if(!authenticated?.scopes.includes("history:sync")) return failure(403,"Sync permission required.");
+    if(!(await hasCloudSubscription(db,authenticated.accountId))) return failure(402,subscriptionRequired);
     const project=await db.query<{id:string}>(
       "SELECT id FROM ship_check_projects WHERE id=$1 AND account_id=$2",
       [id,authenticated.accountId]

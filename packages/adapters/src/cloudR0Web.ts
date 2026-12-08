@@ -31,6 +31,7 @@ export type CloudR0RateLimitDecision = {
 
 export type CloudR0WebOptions = {
   authenticateSession: CloudHistoryWebAuthenticator;
+  hasSubscription?: (authSubjectHash: string) => Promise<boolean>;
   allowedOrigins?: string[];
   rateLimit?: (
     context: CloudR0RateLimitContext
@@ -228,6 +229,17 @@ export function createCloudR0WebHandler(
       );
     }
 
+    if (options.hasSubscription && request.method !== "DELETE" && (family === "history" || request.method === "POST")) {
+      try {
+        const auth = await (credential === "bearer" ? bearerAuthenticate : options.authenticateSession)(request);
+        if (auth && auth.requestAuthorised !== false && !(await options.hasSubscription(auth.principal.authSubjectHash))) {
+          return Response.json({error:"Cloud Monitoring subscription required."},{status:402,headers:{"cache-control":"no-store"}});
+        }
+      } catch (error) {
+        options.onInternalError?.(error);
+        return jsonError(500,"internal-error","Subscription could not be verified.");
+      }
+    }
     if (family === "token-management") {
       return tokenManagement(request);
     }

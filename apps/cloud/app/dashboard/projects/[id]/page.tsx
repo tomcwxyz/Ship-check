@@ -1,7 +1,8 @@
+import { hasCloudSubscription } from "../../../../lib/entitlements";
 import { headers } from "next/headers";
 import TechnologyMonitoring from "./TechnologyMonitoring";
 import { notFound, redirect } from "next/navigation";
-import { cloudRuntime } from "../../../../lib/cloudRuntime";
+import { cloudDatabase, cloudRuntime } from "../../../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../../../lib/neonAuth";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default async function ProjectHistory({ params }: { params: Promise<{ id:
   } catch {
     notFound();
   }
+  if(!(await hasCloudSubscription(cloudDatabase(),project.accountId))) redirect("/dashboard?billing=required");
   const latest = timeline.latestAttention;
   const events = [...timeline.events].reverse().slice(0,50);
   return <main className="cloud-shell">
