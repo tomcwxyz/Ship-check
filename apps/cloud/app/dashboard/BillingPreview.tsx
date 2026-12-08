@@ -21,10 +21,11 @@ export default function BillingPreview({active=false}:{active?:boolean}){
     <p className="section-index">BILLING TEST ONLY</p>
     <h2>Cloud Monitoring · £5/month</h2>
     <p>Test-mode subscription checkout. No real payments are taken. An active test subscription unlocks Cloud Monitoring.</p>
-    <button type="button" className="auth-primary" disabled={busy} onClick={()=>void open(active?"portal":"checkout")}>{active?"Manage test subscription":"Start test subscription"}</button>
+    <div className="billing-actions">
+      <button type="button" className="auth-primary" disabled={busy} onClick={()=>void open(active?"portal":"checkout")}>{active?"Manage test subscription":"Start test subscription"}</button>
+      {active ? <a className="auth-secondary" href="/import">Return to your scan draft</a> : <button className="auth-secondary" type="button" disabled={busy} onClick={()=>void open("portal")}>Manage existing subscription</button>}
+    </div>
     {active&&<p role="status">Test subscription active.</p>}
-    {active&&<p><a href="/import">Return to your scan draft</a></p>}
-    {!active&&<p><button type="button" disabled={busy} onClick={()=>void open("portal")}>Manage existing subscription</button></p>}
-    {error&&<p role="alert">{error}</p>}
+    {error&&<p className="auth-error" role="alert">{error}</p>}
   </section>;
 }

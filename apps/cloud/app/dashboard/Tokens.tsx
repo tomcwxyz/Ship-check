@@ -81,13 +81,13 @@ export default function Tokens({ firstProject = false }: { firstProject?: boolea
     {latest && <div className="token-secret" role="status">
       <b>Save this token now — it will not be shown again.</b>
       <code>{latest}</code>
-      <button type="button" onClick={() => void navigator.clipboard.writeText(latest)}>Copy token</button>
+      <button className="auth-secondary" type="button" onClick={() => void navigator.clipboard.writeText(latest)}>Copy token</button>
       {scope === "history:sync" ? <p><b>Next:</b> Open Ship Check Desktop, find <b>Keep a record, if you choose</b>, paste this token in <b>Cloud sync token</b>, then run a scan and choose <b>Send summary to Cloud</b>. You can also use it as a CI secret for scheduled metadata syncs. This token does not grant read-only MCP access.</p> : <p><b>Read-only MCP:</b> Configure <code>https://cloud-check.good-ship.co.uk/mcp</code> with this bearer token in your agent. This token cannot upload scans.</p>}
     </div>}
     {error && <p role="alert" className="auth-error">{error}</p>}
     {tokens.length > 0 && <ul className="token-list">{tokens.map(t=><li key={t.id}>
       <div><b>{t.label || t.tokenPrefix}</b><small>{t.tokenPrefix} · {t.scopes.join(", ")} · expires {new Date(t.expiresAt).toLocaleDateString("en-GB")}{t.revokedAt ? " · Revoked" : ""}</small></div>
-      {!t.revokedAt && <button type="button" disabled={busy} onClick={()=>void revoke(t.id)}>Revoke</button>}
+      {!t.revokedAt && <button className="auth-secondary" type="button" disabled={busy} onClick={()=>void revoke(t.id)}>Revoke</button>}
     </li>)}</ul>}
   </section>;
 }

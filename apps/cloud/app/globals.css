@@ -93,6 +93,17 @@ a:focus-visible { outline: 3px solid #438657; outline-offset: 4px; }
 .cloud-cta{margin-top:14px}
 .auth-primary:hover,.cloud-cta:hover,.token-controls button:hover{background:#d4e46e}
 .auth-primary:disabled,.token-controls button:disabled{opacity:.55;cursor:not-allowed}
+.auth-secondary {
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;
+  padding:14px 21px;border:1px solid var(--ink);border-radius:8px;
+  background:var(--paper);color:var(--ink);font:700 14px var(--font-sans);
+  text-decoration:none;cursor:pointer;box-sizing:border-box;
+}
+.auth-secondary:hover:not(:disabled){background:var(--cream)}
+.auth-secondary:disabled,.auth-switch:disabled{opacity:.55;cursor:not-allowed}
+.auth-primary:focus-visible,.auth-secondary:focus-visible,.auth-switch:focus-visible,.cloud-cta:focus-visible,.token-controls button:focus-visible{outline:3px solid #73a887;outline-offset:3px}
+.billing-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:22px 0 12px}
+@media(max-width:430px){.billing-actions{align-items:stretch;flex-direction:column}.billing-actions>*{width:100%}}
 .auth-page{min-height:100vh;padding:6vh max(20px,5vw);display:grid;justify-items:center;align-content:start}
 .auth-back{justify-self:start;margin-bottom:28px;text-decoration:none;font-size:14px}
 .auth-card{width:min(100%,490px);padding:clamp(22px,5vw,45px);background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
@@ -128,12 +139,12 @@ a:focus-visible { outline: 3px solid #438657; outline-offset: 4px; }
 .token-controls{display:flex;align-items:end;gap:13px;flex-wrap:wrap;margin:26px 0}
 .token-controls label{flex:1;min-width:170px}
 .token-secret{background:#f0f6dd;border:1px solid #a9c27f;border-radius:10px;padding:20px;margin:18px 0;overflow-wrap:anywhere}
-.token-secret button{border:1px solid var(--ink);border-radius:7px;padding:9px 13px;background:#fff;cursor:pointer}
+.token-secret .auth-secondary{padding:9px 13px;min-height:42px}
 .token-list{list-style:none;padding:0;display:grid;gap:12px;max-width:900px}
 .token-list li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 0;border-top:1px solid var(--line)}
 .token-list li div{display:grid;gap:7px;overflow-wrap:anywhere}
 .token-list small{font:12px var(--font-mono);color:var(--grey);line-height:1.6}
-.token-list button{padding:9px 13px;border-radius:7px;border:1px solid var(--line);background:var(--paper);cursor:pointer}
+.token-list .auth-secondary{padding:9px 13px;min-height:42px;color:var(--red);border-color:var(--line)}
 .history-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:32px}
 .history-stats div{display:grid;gap:9px;padding:20px;border-radius:10px;background:#eff2ea}
 .history-stats b{font:400 36px var(--font-serif)}
