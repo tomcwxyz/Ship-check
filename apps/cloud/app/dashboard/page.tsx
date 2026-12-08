@@ -1,4 +1,4 @@
-import { hasCloudSubscription } from "../../lib/entitlements";
+import { cloudSubscriptionStatus } from "../../lib/entitlements";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cloudDatabase, cloudRuntime } from "../../lib/cloudRuntime";
@@ -6,7 +6,7 @@ import { verifiedIdentity, subjectHash } from "../../lib/neonAuth";
 import Tokens from "./Tokens";
 import SignOut from "./SignOut";
 import BillingPreview from "./BillingPreview";
-import { previewConfig } from "../../lib/billingPreview";
+import { liveConfig } from "../../lib/billingLive";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +20,8 @@ export default async function Dashboard() {
   };
   const runtime = cloudRuntime();
   const account = await runtime.historyService.resolveAccount(principal);
-  const active = await hasCloudSubscription(cloudDatabase(),account.id);
+  const status = await cloudSubscriptionStatus(cloudDatabase(),account.id);
+  const active = ["complimentary","active","trialing"].includes(status);
   const list = await runtime.historyService.listProjects(principal, { schemaVersion: "0.1", limit: 100 });
   return <main className="cloud-shell">
     <header className="masthead">
@@ -32,7 +33,7 @@ export default async function Dashboard() {
       <h1>Your projects.</h1>
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
-    {previewConfig() ? <BillingPreview active={active} /> : <section className="dashboard-panel"><h2>Cloud subscriptions</h2><p>Checkout is temporarily unavailable. Free scans remain available.</p></section>}
+    <BillingPreview status={status} available={Boolean(liveConfig())} />
     {!active && <section className="dashboard-panel"><h2>Subscribe to unlock Cloud Monitoring</h2><p>Connect projects, sync scans and follow technology notices once your subscription is active. Existing project history is retained.</p></section>}
     {active && <>
     {list.projects.length === 0 && <Tokens firstProject />}

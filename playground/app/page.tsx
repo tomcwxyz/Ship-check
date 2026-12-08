@@ -158,7 +158,7 @@ function Results({ report, example, projectName, onReset }: { report: ScanReport
     {!example && <ReportComparisonPanel report={report} />}
     {!example && <div className="disclaimer" style={{marginTop:24,display:"grid",gap:10}}>
       <strong>Keep an eye on this project with Ship Check Cloud</strong>
-      <span>Monitor discovered AI models and relevant WordPress/Drupal security notices after this scan. Cloud stores only a source-free summary and recognised technology identifiers, with your consent. No GitHub Actions required. Cloud monitoring is an optional service; £5 per account per month; subscription checkout currently uses test mode.</span>
+      <span>Monitor discovered AI models and relevant WordPress/Drupal security notices after this scan. Cloud stores only a source-free summary and recognised technology identifiers, with your consent. No GitHub Actions required. Cloud monitoring is an optional service; £5 per account per month; seven days free, then £5/month unless cancelled.</span>
       {report.monitoringHandoff
         ? <button type="button" className="primary" style={{justifySelf:"start"}} onClick={()=>{
             try {
@@ -251,7 +251,7 @@ export default function Page() {
       <button className="example-link" type="button" disabled={busy} onClick={showExample}>Explore example results <Icon name="arrow"/></button>
     </section>}
     <section className="example-section">
-      <div><div className="eyebrow">ONE TOOL, DIFFERENT WAYS TO CHECK</div><h2>Check for free. Monitor over time.</h2><p>Use Desktop or CLI for private and local projects. Keep recognised technologies monitored in Cloud without sending source code.</p><p>Cloud monitoring: £5/month per account. Subscription checkout currently uses test mode.</p></div>
+      <div><div className="eyebrow">ONE TOOL, DIFFERENT WAYS TO CHECK</div><h2>Check for free. Monitor over time.</h2><p>Use Desktop or CLI for private and local projects. Keep recognised technologies monitored in Cloud without sending source code.</p><p>Cloud monitoring: £5/month per account. Seven days free, then £5/month unless cancelled.</p></div>
       <a className="example-link" href="https://cloud-check.good-ship.co.uk">Explore Cloud Monitoring <Icon name="arrow"/></a>
     </section>
     <section className="principles">

@@ -92,7 +92,7 @@ export async function refreshTechnologyMonitoring(
          SELECT c.project_id,c.kind,c.component_id,c.version,c.evidence,0 AS priority
          FROM ship_check_technology_components c
          JOIN ship_check_technology_monitoring m ON m.project_id=c.project_id
-       ) AS combined WHERE EXISTS (SELECT 1 FROM ship_check_projects p JOIN ship_check_billing_preview b ON b.account_id=p.account_id WHERE p.id=combined.project_id AND b.subscription_status='active' AND b.subscription_id IS NOT NULL) ORDER BY project_id,kind,component_id,priority LIMIT 2001`
+       ) AS combined WHERE EXISTS (SELECT 1 FROM ship_check_projects p WHERE p.id=combined.project_id AND (EXISTS (SELECT 1 FROM ship_check_complimentary_access f WHERE f.account_id=p.account_id) OR EXISTS (SELECT 1 FROM ship_check_billing_live b WHERE b.account_id=p.account_id AND b.subscription_id IS NOT NULL AND (b.subscription_status='active' OR (b.subscription_status='trialing' AND b.trial_end>now()))))) ORDER BY project_id,kind,component_id,priority LIMIT 2001`
   );
   if (rowset.rows.length > 2000) throw new Error("monitoring-capacity-exceeded");
 

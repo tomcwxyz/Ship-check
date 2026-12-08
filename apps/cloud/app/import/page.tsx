@@ -62,7 +62,7 @@ export default function ImportScanPage() {
     <section className="dashboard-intro">
       <p className="eyebrow">SCAN → CLOUD</p>
       <h1>Keep this monitored.</h1>
-      <p>Continue from the Playground into your own Cloud account. Cloud Monitoring is £5 per account per month. Checkout currently uses Stripe test mode; no real payment is taken. Only a source-free scan summary, identified AI models and CMS components, and public website hints are shared. We never transfer the full report or source files.</p>
+      <p>Continue from the Playground into your own Cloud account. Cloud Monitoring is £5 per account per month. Start with a seven-day free trial, then £5/month unless cancelled. Only a source-free scan summary, identified AI models and CMS components, and public website hints are shared. We never transfer the full report or source files.</p>
     </section>
     <section className="dashboard-panel">
       {!ready ? <p role="status">Restoring your scan…</p> : result ? <>

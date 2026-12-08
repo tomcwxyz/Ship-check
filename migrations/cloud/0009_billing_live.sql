@@ -1,0 +1,2 @@
+CREATE TABLE IF NOT EXISTS ship_check_billing_live (account_id uuid PRIMARY KEY REFERENCES ship_check_accounts(id) ON DELETE CASCADE, stripe_customer_id text UNIQUE NOT NULL CHECK (stripe_customer_id ~ '^cus_[A-Za-z0-9]+$'), subscription_status text NOT NULL DEFAULT 'none', subscription_id text, trial_end timestamptz, updated_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS ship_check_complimentary_access (account_id uuid PRIMARY KEY REFERENCES ship_check_accounts(id) ON DELETE CASCADE, granted_at timestamptz NOT NULL DEFAULT now());
