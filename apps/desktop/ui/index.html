@@ -37,7 +37,7 @@
           </p>
           <div class="privacy-note">
             <span aria-hidden="true">●</span>
-            Source scans stay on this machine. Live-site checks are bounded. Database inspection is opt-in, read-only and keeps connection credentials out of reports and diagnostics.
+            Source scans stay on this machine. Live-site checks inspect publicly visible responses. Database inspection is opt-in, read-only and keeps connection credentials out of reports and diagnostics.
           </div>
           <div class="inspection-strip" aria-label="Ship Check principles">
             <span><b>01</b> Evidence, wherever it lives</span>
@@ -108,7 +108,7 @@
               <button class="button button-secondary" id="choose-archive" type="button">Choose ZIP</button>
             </div>
             <p class="source-help">
-              Useful for projects exported from hosted builders such as Lovable. The ZIP is extracted into a bounded temporary workspace, checked locally and removed afterwards.
+              Useful for projects exported from hosted builders such as Lovable. The ZIP is extracted into a temporary workspace with size limits, checked locally and removed afterwards.
             </p>
           </div>
 
@@ -118,7 +118,7 @@
               <input id="runtime-url" type="url" autocomplete="off" spellcheck="false" placeholder="https://your-project.example" />
             </label>
             <p class="source-help">
-              Ship Check makes a bounded, non-mutating request to the site and checks transport, selected browser-security headers, visible cookie flags and CORS behaviour. Source and unavailable database areas remain explicitly not assessed.
+              Ship Check makes a read-only request to the site and checks transport, selected browser-security headers, visible cookie flags and CORS behaviour. Source and unavailable database areas remain explicitly not assessed.
             </p>
           </div>
 
@@ -234,7 +234,7 @@
           <div class="scan-actions">
             <div class="scan-explainer" id="scan-explainer">
               <strong>Nothing changes in the project.</strong>
-              <span>Source inspection is read-only. Live-site checks make bounded HTTP requests only when a deployment URL is included.</span>
+              <span>Source inspection is read-only. Live-site checks make limited HTTP requests only when a deployment URL is included.</span>
             </div>
             <button class="button button-primary" id="run-scan" type="button" disabled>
               Run Ship Check
@@ -268,6 +268,7 @@
 
           <details class="review-drawer" id="review-findings">
             <summary id="review-findings-label">Findings</summary>
+            <button class="button button-quiet" id="copy-all-findings" type="button" hidden>Copy all findings for coding agent</button>
           <div class="results-toolbar">
             <div class="filter-group" id="severity-filters" aria-label="Filter findings by severity">
               <button class="filter-chip is-active" type="button" data-severity="all">All findings</button>
@@ -316,7 +317,7 @@
                 <p class="section-kicker">Scope</p>
                 <h3 id="coverage-title">What Ship Check looked at</h3>
               </div>
-              <p>“Limited” means only a bounded part of that area was assessed. A completed check is not a guarantee for the whole area.</p>
+              <p>“Limited” means only part of that area was assessed. A completed check is not a guarantee for the whole area.</p>
             </div>
             <div class="coverage-grid" id="coverage-grid"></div>
           </section>
@@ -395,7 +396,7 @@
 
       <footer class="footer">
         <span>Ship Check alpha</span>
-        <span>Bounded project evidence, not certification.</span>
+        <span>Project evidence, not certification.</span>
       </footer>
     </div>
 

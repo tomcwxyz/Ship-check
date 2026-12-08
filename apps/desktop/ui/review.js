@@ -123,7 +123,7 @@ export function reviewSummary(report) {
 
   return {
     title,
-    detail: "This is a bounded source-code review. It shows what Ship Check found, what the code could not answer and what was not assessed; it does not prove the live app or database is safe.",
+    detail: "This review covers the source code we inspected. It shows what Ship Check found, what the code could not answer and what was not assessed; it does not prove the live app or database is safe.",
     optional: [
       ...(!report.checks.some(check => check.checkId === "production.osv-vulnerabilities") ? ["Known package vulnerabilities were not checked."] : []),
       ...(!report.checks.some(check => check.checkId?.includes("semgrep")) ? ["Optional deeper code analysis was not run."] : []),

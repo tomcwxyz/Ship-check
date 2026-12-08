@@ -1,3 +1,4 @@
+import { groupedAgentBrief } from "./agent-brief.js";
 import { desktopBridge } from "./bridge.js";
 import { initCloudConnection } from "./cloud-connection.js";
 import { renderReviewOverview } from "./overview.js";
@@ -320,7 +321,7 @@ function updateSourceGuidance() {
     elements.defaultScanNote.querySelector("span").textContent = database
       ? "Source and dependency areas stay visibly not assessed; database evidence is limited to the explicit read-only metadata boundary."
       : "Source, dependencies, database internals and other unavailable areas stay visibly not assessed.";
-    elements.scanExplainer.querySelector("strong").textContent = "The live checks are bounded and non-mutating.";
+    elements.scanExplainer.querySelector("strong").textContent = "Live checks inspect public responses without changing the site.";
     elements.scanExplainer.querySelector("span").textContent = database
       ? "Ship Check inspects response metadata and fixed database catalogue metadata; it discards response bodies and reads no application rows."
       : "Ship Check follows a small redirect chain, inspects response metadata and discards response bodies and cookie values.";
@@ -332,7 +333,7 @@ function updateSourceGuidance() {
     elements.scanExplainer.querySelector("strong").textContent = "Nothing changes in the project or database.";
     elements.scanExplainer.querySelector("span").textContent = database
       ? "Source inspection is read-only. Database inspection uses a read-only transaction and fixed catalogue queries only."
-      : "Source inspection is read-only. Live-site checks make bounded HTTP requests only when a deployment URL is included.";
+      : "Source inspection is read-only. Live-site checks make limited HTTP requests only when a deployment URL is included.";
   }
 }
 
@@ -598,6 +599,10 @@ function backToEstateReport() {
 
 function renderReport(report, options) {
   state.report = report;
+  const allFindingsButton = document.getElementById("copy-all-findings");
+  allFindingsButton.hidden = report.findings.length < 2;
+  allFindingsButton.textContent = "Copy all findings for coding agent";
+  allFindingsButton.onclick = async () => { try { await navigator.clipboard.writeText(groupedAgentBrief(report.findings)); allFindingsButton.textContent = "Copied repair brief"; } catch (error) { showError("Could not copy repair brief: " + String(error)); } };
   elements.focusPanel.hidden = true;
   renderSummary(elements.summaryGrid, report);
   renderReviewOverview(elements.scanOverview, report, openReviewSection);

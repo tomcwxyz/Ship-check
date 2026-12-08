@@ -1,4 +1,5 @@
 "use client";
+import { groupedAgentBrief } from "../lib/agentBrief";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Coverage, Finding, ScanReport } from "../lib/types";
@@ -58,7 +59,7 @@ function markdown(report: ScanReport, example: boolean) {
     ...report.findings.map(f => `### [${f.severity.toUpperCase()}] ${f.title}\n${f.summary}\n\nFix: ${f.remediation.fix}\nVerify: ${f.remediation.verify}\n\nAgent prompt: ${f.remediation.agentPrompt}`),
     "## Needs verification", ...report.gaps.map(g => `### ${g.title}\n${g.summary}\nVerify: ${g.verify}`),
     "## Coverage", ...report.coverage.map(c => `- ${c.area}: ${c.status}. ${c.detail}`),
-    "\nThis is bounded evidence, not proof that a project is safe to deploy."
+    "\nThese checks use available evidence; they do not prove that a project is safe to deploy."
   ].join("\n\n");
 }
 function Icon({ name }: { name: string }) {
@@ -104,6 +105,7 @@ function encodeHandoff(value: NonNullable<ScanReport["monitoringHandoff"]>, disp
 function Results({ report, example, projectName, onReset }: { report: ScanReport; example: boolean; projectName: string; onReset: () => void }) {
   const [panel, setPanel] = useState<Panel>("findings");
   const [handoffError,setHandoffError]=useState("");
+  const [briefStatus,setBriefStatus]=useState("");
   const notAssessed = useMemo(() => report.coverage.filter(c => c.status === "not-assessed").length, [report]);
   const inventory = report.monitoringHandoff?.inventory;
   const technologies = (inventory?.components ?? []).flatMap(value => {
@@ -141,6 +143,7 @@ function Results({ report, example, projectName, onReset }: { report: ScanReport
       {([["findings", "What needs fixing"], ["verify", "What needs checking"], ["coverage", "What we inspected"], ["technologies", "Technologies"]] as const).map(([id, label]) =>
         <button key={id} type="button" role="tab" aria-selected={panel === id} className={panel === id ? "selected" : ""} onClick={() => setPanel(id)}>{label}</button>)}
     </div>
+    {report.findings.length > 1 && <div className="actions" style={{marginTop:16}}><button className="secondary" type="button" onClick={async()=>{try{await navigator.clipboard.writeText((example?"ILLUSTRATIVE EXAMPLE — not a real scan.\n\n":"")+groupedAgentBrief(report.findings));setBriefStatus("Copied repair brief");}catch{setBriefStatus("Could not copy; download the brief instead.");}}}><Icon name="copy"/> Copy all findings for coding agent</button><button className="secondary" type="button" onClick={()=>downloadable("ship-check-agent-brief.md",(example?"ILLUSTRATIVE EXAMPLE — not a real scan.\n\n":"")+groupedAgentBrief(report.findings),"text/markdown")}><Icon name="download"/> Repair brief</button><span role="status">{briefStatus}</span></div>}
     <div className="tab-panel" role="tabpanel">
       {panel === "findings" && (report.findings.length ? [...report.findings].sort((a,b) => ["critical","high","medium","low","info"].indexOf(a.severity) - ["critical","high","medium","low","info"].indexOf(b.severity)).map(f => <FindingRow key={f.id} item={f}/>) : <div className="empty">No confirmed findings in the assessed areas. Check the coverage before deciding what to do next.</div>)}
       {panel === "verify" && (report.gaps.length ? report.gaps.map(g => <article key={g.id} className="gap"><span className="gap-icon"><Icon name="question"/></span><div><h3>{g.title}</h3><p>{g.summary}</p><div className="verify"><b>How to check:</b> {g.verify}</div></div></article>) : <div className="empty">No explicit unanswered controls surfaced. This is not full coverage.</div>)}
@@ -235,7 +238,7 @@ export default function Page() {
           <p className="hint">{mode === "github" ? "Selected source and configuration checks. Private repositories aren't supported yet." : "Reads public HTTPS metadata and a small HTML sample to suggest WordPress or Drupal. Does not inspect installed plugins or perform vulnerability probing."}</p>
           {mode === "github" && <label className="hint" style={{display:"flex",gap:"0.65rem",alignItems:"flex-start",cursor:"pointer"}}><input type="checkbox" disabled={busy} checked={vulnerabilityIntelligence} onChange={e=>setVulnerabilityIntelligence(e.target.checked)} style={{width:"auto",marginTop:"0.2rem"}} /><span><b>Check known dependency vulnerabilities (optional)</b><br/>This may send package names and versions to OSV and request official Node.js release information. It does not send application source files. Networked checking may take longer.</span></label>}
           {error && <div className="form-error" role="alert">{error}</div>}
-          <button type="submit" className="primary" disabled={busy || !url.trim()}><Icon name="scan"/>{busy ? "Running bounded checks…" : "Check my project"}<Icon name="arrow"/></button>
+          <button type="submit" className="primary" disabled={busy || !url.trim()}><Icon name="scan"/>{busy ? "Checking your project…" : "Check my project"}<Icon name="arrow"/></button>
           {report&&!example&&<div className="scan-complete" role="status"><strong>Scan complete.</strong> {report.findings.length} findings · {report.gaps.length} to verify. <a href="#results">View results</a></div>}
           {busy && <p className="hint" role="status">An isolated, temporary scan is running. This may take a little time; keep this tab open.</p>}
           <div className="form-foot"><span><Icon name="tick"/> No account</span><span><Icon name="tick"/> No permanent storage</span></div>
@@ -270,7 +273,7 @@ export default function Page() {
         </article>
         <article>
           <h3>What about a live website?</h3>
-          <p>Public HTTPS checks examine visible security headers and other bounded browser evidence. They can suggest WordPress or Drupal, but cannot establish an installed plugin list or replace a full security test.</p>
+          <p>Public HTTPS checks examine visible security headers and other publicly visible browser evidence. They can suggest WordPress or Drupal, but cannot establish an installed plugin list or replace a full security test.</p>
         </article>
         <article>
           <h3>Do you store my code?</h3>
