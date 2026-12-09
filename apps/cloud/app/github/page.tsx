@@ -33,7 +33,7 @@ export default async function GitHubRepositories({searchParams}:{searchParams:Pr
           {installs.total>installationsPage*100&&<a href={`/github?installationsPage=${installationsPage+1}`}>Next installations</a>}
         </>}
         {repos&&<><h2>Accessible repositories</h2><p>{process.env.SHIP_CHECK_GITHUB_SCAN_ENABLED==="1"?"Select a branch and run a private check. Three checks per account each UTC day.":"Repository discovery preview. Scanning is not enabled yet."}</p>
-          {repos.repositories.length===0?<p>No readable repositories on this page.</p>:<ul>{repos.repositories.map(repo=><li key={repo.repositoryId}>{repo.fullName} · {repo.private?"Private":"Public"} · {repo.defaultBranch}<RepositorySelection installationId={repo.installationId} repositoryId={repo.repositoryId} page={page} defaultBranch={repo.defaultBranch} scanEnabled={process.env.SHIP_CHECK_GITHUB_SCAN_ENABLED==="1"}/></li>)}</ul>}
+          {repos.repositories.length===0?<p>No readable repositories on this page.</p>:<ul>{repos.repositories.map(repo=><li key={repo.repositoryId}>{repo.fullName} · {repo.private?"Private":"Public"} · {repo.defaultBranch}<RepositorySelection installationId={repo.installationId} repositoryId={repo.repositoryId} page={page} defaultBranch={repo.defaultBranch} scanEnabled={process.env.SHIP_CHECK_GITHUB_SCAN_ENABLED==="1"} monitoringEnabled={process.env.SHIP_CHECK_GITHUB_MONITORING_ENABLED==="1"}/></li>)}</ul>}
           {page>1&&<a href={`/github?installation=${installation}&installationsPage=${installationsPage}&page=${page-1}`}>Previous repositories</a>}
           {repos.total>page*100&&<a href={`/github?installation=${installation}&installationsPage=${installationsPage}&page=${page+1}`}>Next repositories</a>}
         </>}
