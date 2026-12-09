@@ -88,3 +88,15 @@ export async function mintRepositoryToken(
   }
   return { token: result.token, expiresAt: new Date(expiresAt).toISOString() };
 }
+
+/** Best-effort early revocation of a scoped installation token after source
+ * acquisition. It also expires automatically. Never report the raw failure. */
+export async function revokeRepositoryToken(token:string,fetcher:Fetcher=fetch):Promise<boolean>{
+  try{
+    const response=await fetcher("https://api.github.com/installation/token",{
+      method:"DELETE",headers:{authorization:"Bearer "+token,accept:"application/vnd.github+json","x-github-api-version":"2022-11-28","user-agent":"Ship-Check"},
+      redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)
+    });
+    return response.status===204;
+  }catch{return false;}
+}
