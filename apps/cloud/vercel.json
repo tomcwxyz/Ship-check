@@ -6,6 +6,10 @@
     {
       "path": "/api/cron/technology",
       "schedule": "15 6 * * *"
+    },
+    {
+      "path": "/api/cron/repositories",
+      "schedule": "*/15 * * * *"
     }
   ]
 }

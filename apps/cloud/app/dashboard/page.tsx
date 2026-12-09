@@ -34,6 +34,7 @@ export default async function Dashboard() {
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
     <BillingPreview status={status} available={Boolean(liveConfig())} />
+    {process.env.SHIP_CHECK_GITHUB_ENABLED === "1" && <section className="dashboard-panel"><h2>Git repositories</h2><p>Connect GitHub to discover private or public repositories you can read. No subscription is needed to connect.</p><a href="/github">Connect GitHub →</a></section>}
     {!active && <section className="dashboard-panel"><h2>Subscribe to unlock Cloud Monitoring</h2><p>Connect projects, sync scans and follow technology notices once your subscription is active. Existing project history is retained.</p></section>}
     {active && <>
     {list.projects.length === 0 && <Tokens firstProject />}

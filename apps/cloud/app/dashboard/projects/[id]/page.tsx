@@ -1,6 +1,8 @@
 import { hasCloudSubscription } from "../../../../lib/entitlements";
 import { headers } from "next/headers";
 import TechnologyMonitoring from "./TechnologyMonitoring";
+import RepositoryMonitoring from "./RepositoryMonitoring";
+import {getRepositoryMonitoring} from "../../../../lib/repositoryMonitoring";
 import { notFound, redirect } from "next/navigation";
 import { cloudDatabase, cloudRuntime } from "../../../../lib/cloudRuntime";
 import { verifiedIdentity, subjectHash } from "../../../../lib/neonAuth";
@@ -23,6 +25,7 @@ export default async function ProjectHistory({ params }: { params: Promise<{ id:
     notFound();
   }
   if(!(await hasCloudSubscription(cloudDatabase(),project.accountId))) redirect("/dashboard?billing=required");
+  const repositoryStatus=process.env.SHIP_CHECK_GITHUB_MONITORING_ENABLED==="1"?await getRepositoryMonitoring(cloudDatabase(),project.accountId,id):null;
   const latest = timeline.latestAttention;
   const events = [...timeline.events].reverse().slice(0,50);
   return <main className="cloud-shell">
@@ -52,6 +55,7 @@ export default async function ProjectHistory({ params }: { params: Promise<{ id:
       {timeline.eventCount > events.length && <p>Showing the latest {events.length} of {timeline.eventCount} scans.</p>}
     </section>
     {process.env.SHIP_CHECK_TECH_MONITORING_ENABLED === "1" && <TechnologyMonitoring projectId={id} />}
+    {repositoryStatus&&<RepositoryMonitoring projectId={id} status={{...repositoryStatus,last_checked_at:repositoryStatus.last_checked_at?new Date(repositoryStatus.last_checked_at).toISOString():null,last_scanned_at:repositoryStatus.last_scanned_at?new Date(repositoryStatus.last_scanned_at).toISOString():null,next_check_at:new Date(repositoryStatus.next_check_at).toISOString()}}/>}
     <footer className="cloud-footer">Ship Check Cloud · <a href="/dashboard">Return to your projects</a></footer>
   </main>;
 }
