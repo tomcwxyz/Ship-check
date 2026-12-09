@@ -1,22 +1,49 @@
 "use client";
 import { useState, type FormEvent } from "react";
-export default function RepositorySelection({installationId,repositoryId,page,defaultBranch}:{installationId:number;repositoryId:string;page:number;defaultBranch:string}){
+import type { ScanReport } from "@ship-check/schemas";
+type ScanResult={report:ScanReport;handoff:unknown|null;commit:string;branch:string;projectName:string};
+export default function RepositorySelection({installationId,repositoryId,page,defaultBranch,scanEnabled}:{installationId:number;repositoryId:string;page:number;defaultBranch:string;scanEnabled:boolean}){
   const [branch,setBranch]=useState(defaultBranch);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [commit,setCommit]=useState("");
+  const [result,setResult]=useState<ScanResult|null>(null);
+  const [projectId,setProjectId]=useState("");
   async function select(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();setBusy(true);setError("");setCommit("");
+    event.preventDefault();setBusy(true);setError("");setCommit("");setResult(null);setProjectId("");
     try{
-      const response=await fetch("/api/github/selection",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({installationId,repositoryId:Number(repositoryId),page,branch}),cache:"no-store"});
-      const result=await response.json();
-      if(!response.ok||typeof result.commit!=="string")throw new Error("Repository or branch access could not be verified.");
-      setCommit(result.commit);
-    }catch{setError("Repository or branch access could not be verified. Reconnect GitHub if necessary.");}
+      const response=await fetch(scanEnabled?"/api/github/scan":"/api/github/selection",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({installationId,repositoryId:Number(repositoryId),page,branch}),cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||typeof data.commit!=="string")throw new Error(typeof data.error==="string"?data.error:"Repository access could not be verified.");
+      setCommit(data.commit);
+      if(scanEnabled&&data.report?.tool?.name==="ship-check")setResult(data);
+    }catch(e){setError(e instanceof Error?e.message:"Repository or branch access could not be verified.");}
     finally{setBusy(false);}
   }
-  return <form onSubmit={select}><label>Branch <input value={branch} onChange={e=>{setBranch(e.target.value);setCommit("");}} required maxLength={255} disabled={busy}/></label>{" "}
-    <button type="submit" disabled={busy}>{busy?"Verifying…":"Verify branch access"}</button>
-    {error&&<p role="alert">{error}</p>}{commit&&<p role="status">Access verified · commit <code>{commit.slice(0,12)}</code>. Scanning is not enabled yet.</p>}
-  </form>;
+  async function monitor(){
+    if(!result?.handoff)return;setBusy(true);setError("");
+    try{
+      const response=await fetch("/api/monitoring/import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({handoff:result.handoff,displayName:(result.projectName+" / "+result.branch).slice(0,120)}),cache:"no-store"});
+      const data=await response.json();
+      if(!response.ok||typeof data.projectId!=="string")throw new Error(typeof data.error==="string"?data.error:"Monitoring could not be enabled.");
+      setProjectId(data.projectId);
+    }catch(e){setError(e instanceof Error?e.message:"Monitoring could not be enabled.");}finally{setBusy(false);}
+  }
+  function download(){
+    if(!result)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(result.report,null,2)],{type:"application/json"}));
+    const link=document.createElement("a");link.href=url;link.download="ship-check-private-report.json";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  return <div><form onSubmit={select}><label>Branch <input value={branch} onChange={e=>{setBranch(e.target.value);setCommit("");setResult(null);setProjectId("");}} required maxLength={255} disabled={busy}/></label>{" "}
+    <button type="submit" disabled={busy}>{busy?"Working…":scanEnabled?"Run private check":"Verify branch access"}</button>
+  </form>
+    {error&&<p role="alert">{error}</p>}{commit&&<p role="status">Commit <code>{commit.slice(0,12)}</code>{!scanEnabled?". Scanning is not enabled yet.":""}</p>}
+    {result&&<section className="dashboard-panel"><h3>Check results</h3><p>{result.report.summary.total} findings · {result.report.gaps.length} questions to verify · {result.report.project.fileCount} files assessed</p>
+    <p>Critical: {result.report.summary.critical} · High: {result.report.summary.high} · Medium: {result.report.summary.medium} · Low: {result.report.summary.low}</p>
+    <button onClick={download}>Download full JSON report</button>
+    <details><summary>Findings and evidence gaps</summary><ul>{result.report.findings.map(f=><li key={f.id}><strong>{f.severity}: {f.title}</strong><p>{f.summary}</p></li>)}{result.report.gaps.map(g=><li key={g.id}><strong>Verify: {g.title}</strong><p>{g.verify}</p></li>)}</ul></details>
+    <details><summary>Coverage</summary><ul>{result.report.coverage.map(c=><li key={c.area}>{c.area}: {c.status} — {c.detail}</li>)}</ul></details>
+    {result.handoff?<><p>Cloud can keep the discovered technologies monitored and retain a source-free summary. This does not yet automatically rescan the branch.</p>{projectId?<a href={"/dashboard/projects/"+encodeURIComponent(projectId)}>Open monitored project →</a>:<button disabled={busy} onClick={monitor}>Keep technologies monitored</button>}</>:<p>Monitoring is unavailable for this scan because its inventory could not be verified as complete.</p>}
+    </section>}
+  </div>;
 }
