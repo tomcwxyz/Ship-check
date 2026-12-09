@@ -15,7 +15,7 @@ function positiveId(id: number): boolean {
 function encode(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString("base64url");
 }
-export function githubAppConfig(env: NodeJS.ProcessEnv = process.env): Config | null {
+export function githubAppConfig(env: Record<string, string | undefined> = process.env): Config | null {
   const appId = env.SHIP_CHECK_GITHUB_APP_ID?.trim();
   const privateKey = env.SHIP_CHECK_GITHUB_APP_PRIVATE_KEY?.trim();
   if (!appId || !/^[0-9]+$/.test(appId) || !privateKey) return null;
