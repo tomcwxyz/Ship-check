@@ -1,3 +1,4 @@
+import {PrivateScanError, type PrivateScanStage} from "./privateScanErrors";
 import { ScanReportSchema, type ScanReport } from "@ship-check/schemas";
 import { extractTechnologyInventory, toProjectHistoryMetadata } from "@ship-check/adapters";
 import { gitRepositoryKey, type GitCommit } from "./gitProviders";
@@ -24,11 +25,15 @@ export async function scanPrivateRepository(
   if(!/^[a-f0-9]{40}$/.test(commit.sha)||archive.length<4||archive.length>MAX_PRIVATE_ARCHIVE_BYTES||
     archive.readUInt32LE(0)!==0x04034b50||!/^\d+\.\d+\.\d+-alpha\.\d+$/.test(scannerVersion))throw new Error("Invalid private scan input.");
   let sandbox:ScanSandbox|undefined;
+  let stage:PrivateScanStage="sandbox-start";
   try{
     sandbox=await createSandbox({persistent:false,resources:{vcpus:1},timeout:150_000,networkPolicy:{allow:["registry.npmjs.org"],subnets:{deny:DENY}}});
+    stage="sandbox-write";
     await sandbox.writeFiles([{path:ARCHIVE_PATH,content:archive}]);
+    stage="scanner-run";
     const command=await sandbox.runCommand({cmd:"npm",args:["exec","--yes",`--package=@good-ship/ship-check@${scannerVersion}`,"--","ship-check","scan",ARCHIVE_PATH,"--format","json","--fail-on","never"]});
     if(command.exitCode!==0)throw new Error("Private scan failed.");
+    stage="scanner-output";
     const output=await command.stdout();
     if(!output||output.length>MAX_REPORT_CHARS)throw new Error("Invalid scan output.");
     const report=ScanReportSchema.parse(JSON.parse(output));
@@ -45,9 +50,9 @@ export async function scanPrivateRepository(
     };
     return ScanReportSchema.parse(report);
   }catch{
-    throw new Error("Private repository scan could not be completed.");
+    throw new PrivateScanError(stage);
   }finally{
-    if(sandbox)try{await sandbox.stop();}catch{throw new Error("Private scan cleanup could not be confirmed.");}
+    if(sandbox)try{await sandbox.stop();}catch{throw new PrivateScanError("sandbox-cleanup","Private scan cleanup could not be confirmed.");}
   }
 }
 
