@@ -7,7 +7,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "release/desktop-alpha12-build-request.json"
+      - "release/alpha14-build-request.json"
   workflow_dispatch:
     inputs:
       version:
@@ -46,7 +46,7 @@ jobs:
       - name: Require main, explicit confirmation and matching versions
         shell: bash
         env:
-          EXPECTED_VERSION: ${{ inputs.version || '0.0.0-alpha.12' }}
+          EXPECTED_VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
           RELEASE_CONFIRMATION: ${{ inputs.confirm || 'ALPHA' }}
         run: |
           set -euo pipefail
@@ -57,9 +57,9 @@ jobs:
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
             node - <<'NODE'
           const fs = require('node:fs');
-          const request = JSON.parse(fs.readFileSync('release/desktop-alpha12-build-request.json','utf8'));
-          if (request.version !== '0.0.0-alpha.12' || request.confirm !== 'ALPHA') {
-            console.error('A main-branch automatic Alpha 12 desktop build needs an explicitly confirmed release request marker.');
+          const request = JSON.parse(fs.readFileSync('release/alpha14-build-request.json','utf8'));
+          if (request.version !== '0.0.0-alpha.14' || request.desktop !== 'ALPHA') {
+            console.error('A main-branch automatic Alpha 14 desktop build needs an explicitly confirmed release request marker.');
             process.exit(1);
           }
           NODE
@@ -114,12 +114,12 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version || '0.0.0-alpha.12' }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           tag="ship-check-desktop-v${VERSION}"
           title="Ship Check ${VERSION} · desktop alpha"
-          notes="Local-first Ship Check desktop alpha for Windows x64, Linux x64 and macOS Apple Silicon. The matching deterministic engine and pinned Gitleaks 8.30.0 binary are bundled with the app; repository source remains local during normal scans. OSV-Scanner 2.5.1 is also bundled but its dependency-vulnerability lookup is off by default and requires explicit user consent because package identifiers and versions may be queried against OSV. Alpha 12 adds Node.js security-release and support-schedule lookups, known-malicious OSV advisory handling, explicit unverified states for empty dependency extraction, and optional explicit Cloud summary sync using an OS credential store (no automatic report uploads). Windows installers are unsigned and the macOS build is ad-hoc signed rather than Apple-notarised, so operating-system warnings may appear. This build presents potential issues and unanswered questions in plain language, with expandable technical evidence and copyable repair instructions. Ship Check findings are evidence for human review, not a security or compliance certification."
+          notes="Local-first Ship Check desktop alpha for Windows x64, Linux x64 and macOS Apple Silicon. The matching deterministic engine and pinned Gitleaks 8.30.0 binary are bundled with the app; repository source remains local during normal scans. OSV-Scanner 2.5.1 is also bundled but its dependency-vulnerability lookup is off by default and requires explicit user consent because package identifiers and versions may be queried against OSV. Alpha 14 aligns the scanner release and version reporting with local and Cloud MCP integration. It retains the existing local checks, optional networked checks and explicit Cloud summary sync (no automatic report uploads). Windows installers are unsigned and the macOS build is ad-hoc signed rather than Apple-notarised, so operating-system warnings may appear. This build presents potential issues and unanswered questions in plain language, with expandable technical evidence and copyable repair instructions. Ship Check findings are evidence for human review, not a security or compliance certification."
 
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             is_draft="$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')"
@@ -280,7 +280,7 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         env:
-          VERSION: ${{ inputs.version || '0.0.0-alpha.12' }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           app="apps/desktop/src-tauri/target/release/bundle/macos/Ship Check.app"
@@ -294,7 +294,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version || '0.0.0-alpha.12' }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           if [[ "$RUNNER_OS" == "Windows" ]]; then
@@ -327,7 +327,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version || '0.0.0-alpha.12' }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           tag="ship-check-desktop-v${VERSION}"

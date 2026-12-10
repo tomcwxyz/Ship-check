@@ -1,6 +1,11 @@
 name: Standalone engine alpha release
 
 on:
+  # An explicitly approved, reviewable release request on main.
+  push:
+    branches: [main]
+    paths:
+      - "release/alpha14-build-request.json"
   workflow_dispatch:
     inputs:
       version:
@@ -43,13 +48,22 @@ jobs:
       - name: Require main, explicit confirmation and matching version
         shell: bash
         env:
-          EXPECTED_VERSION: ${{ inputs.version }}
-          RELEASE_CONFIRMATION: ${{ inputs.confirm }}
+          EXPECTED_VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirm || 'ALPHA' }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::Alpha releases must be dispatched from main."
             exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            node - <<'NODE'
+          const request = JSON.parse(require('node:fs').readFileSync('release/alpha14-build-request.json', 'utf8'));
+          if (request.version !== '0.0.0-alpha.14' || request.engine !== 'ALPHA') {
+            console.error('Missing explicit Alpha 14 release request.');
+            process.exit(1);
+          }
+          NODE
           fi
           if [[ "$RELEASE_CONFIRMATION" != "ALPHA" ]]; then
             echo "::error::Type ALPHA in the confirmation input."
@@ -82,7 +96,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           tag="ship-check-engine-v${VERSION}"
@@ -138,7 +152,7 @@ jobs:
       - name: Compile and smoke standalone engine
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
           OS_NAME: ${{ matrix.os_name }}
         run: |
           set -euo pipefail
@@ -160,7 +174,7 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           gh release upload "ship-check-engine-v${VERSION}" "$ASSET" \
