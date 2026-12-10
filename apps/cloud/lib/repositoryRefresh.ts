@@ -6,10 +6,10 @@ import {fetchGithubArchive} from "./githubArchive";
 import {scanPrivateRepository,privateMonitoringHandoff,type PrivateScanSandboxFactory} from "./privateRepositoryScan";
 import {claimRepositoryJob,finishRepositoryJob,persistRepositoryRefresh,repositoryJobStillAllowed} from "./repositoryMonitoring";
 
-export async function refreshOneRepository(db:CloudHistoryDatabase,createSandbox:PrivateScanSandboxFactory){
+export async function refreshOneRepository(db:CloudHistoryDatabase,createSandbox:PrivateScanSandboxFactory,target?:{accountId:string;projectId:string}){
   const config=githubAppConfig();
   if(!config)throw new Error("GitHub App is not configured.");
-  const job=await claimRepositoryJob(db);
+  const job=await claimRepositoryJob(db,target);
   if(!job)return {status:"idle"};
   const finish=async(state:"active"|"retry"|"paused-access"|"paused-billing",status:string)=>{await finishRepositoryJob(db,job,state);return {status};};
   let token:string|undefined;
