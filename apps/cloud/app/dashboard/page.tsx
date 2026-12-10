@@ -6,11 +6,12 @@ import { verifiedIdentity, subjectHash } from "../../lib/neonAuth";
 import Tokens from "./Tokens";
 import SignOut from "./SignOut";
 import BillingPreview from "./BillingPreview";
+import GithubRepositoryPanel,{type GithubParams} from "../github/GithubRepositoryPanel";
 import { liveConfig } from "../../lib/billingLive";
 
 export const dynamic = "force-dynamic";
 
-export default async function Dashboard() {
+export default async function Dashboard({searchParams}:{searchParams:Promise<GithubParams>}) {
   const headersList = await headers();
   const identity = await verifiedIdentity(headersList.get("cookie"));
   if (!identity) redirect("/auth");
@@ -34,7 +35,7 @@ export default async function Dashboard() {
       <p>Welcome{identity.name ? ", " + identity.name : ""}. See what Ship Check has inspected, when it last ran and what it could not verify.</p>
     </section>
     <BillingPreview status={status} available={Boolean(liveConfig())} />
-    {process.env.SHIP_CHECK_GITHUB_ENABLED === "1" && <section className="dashboard-panel"><h2>Git repositories</h2><p>Connect GitHub to discover private or public repositories you can read. No subscription is needed to connect.</p><a href="/github">Connect GitHub →</a></section>}
+    {process.env.SHIP_CHECK_GITHUB_ENABLED === "1" && <GithubRepositoryPanel accountId={account.id} params={await searchParams} basePath="/dashboard" subscriptionActive={active}/>}
     {!active && <section className="dashboard-panel"><h2>Subscribe to unlock Cloud Monitoring</h2><p>Connect projects, sync scans and follow technology notices once your subscription is active. Existing project history is retained.</p></section>}
     {active && <>
     {list.projects.length === 0 && <Tokens firstProject />}

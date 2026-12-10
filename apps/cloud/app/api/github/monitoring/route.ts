@@ -1,3 +1,4 @@
+import {getGithubConnectionToken} from "../../../../lib/githubConnection";
 import {NextRequest} from "next/server";
 import {verifiedIdentity,subjectHash} from "../../../../lib/neonAuth";
 import {cloudDatabase,cloudRuntime,cloudTechnologyRateLimit} from "../../../../lib/cloudRuntime";
@@ -33,7 +34,7 @@ async function handle(request:NextRequest,disconnect:boolean){
     const config=githubOAuthConfig();
     if(!config||process.env.SHIP_CHECK_GITHUB_MONITORING_ENABLED!=="1"||process.env.SHIP_CHECK_GITHUB_SCAN_ENABLED!=="1"||process.env.SHIP_CHECK_TECH_MONITORING_ENABLED!=="1")return fail(503,"Automatic repository monitoring is not yet available.");
     if(body.consent!==true)return fail(400,"Explicit recurring access consent is required.");
-    const userToken=openGithubValue(request.cookies.get(SESSION_COOKIE)?.value,subject,"session",config.clientSecret);
+    const userToken=await getGithubConnectionToken(cloudDatabase(),project.accountId,config);
     if(!userToken)return fail(401,"Reconnect GitHub.");
     let selection;try{selection=parseRepositorySelection(body.selection);}catch{return fail(400,"Invalid repository selection.");}
     const grant=await authorisePersonalGrant(userToken,selection);
