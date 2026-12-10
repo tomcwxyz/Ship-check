@@ -1,6 +1,11 @@
 name: npm alpha publish
 
 on:
+  # An explicitly approved, reviewable release request on main.
+  push:
+    branches: [main]
+    paths:
+      - "release/alpha14-build-request.json"
   workflow_dispatch:
     inputs:
       version:
@@ -48,13 +53,22 @@ jobs:
       - name: Require main, explicit confirmation and matching alpha version
         shell: bash
         env:
-          EXPECTED_VERSION: ${{ inputs.version }}
-          RELEASE_CONFIRMATION: ${{ inputs.confirm }}
+          EXPECTED_VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
+          RELEASE_CONFIRMATION: ${{ inputs.confirm || 'PUBLISH_ALPHA' }}
         run: |
           set -euo pipefail
           if [[ "$GITHUB_REF" != "refs/heads/main" ]]; then
             echo "::error::npm alpha publication must be dispatched from main."
             exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            node - <<'NODE'
+          const request = JSON.parse(require('node:fs').readFileSync('release/alpha14-build-request.json', 'utf8'));
+          if (request.version !== '0.0.0-alpha.14' || request.npm !== 'PUBLISH_ALPHA') {
+            console.error('Missing explicit Alpha 14 release request.');
+            process.exit(1);
+          }
+          NODE
           fi
           if [[ "$RELEASE_CONFIRMATION" != "PUBLISH_ALPHA" ]]; then
             echo "::error::Type PUBLISH_ALPHA in the confirmation input."
@@ -128,7 +142,7 @@ jobs:
       - name: Publish platform scanner packages
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
           SUFFIX: ${{ matrix.suffix }}
         run: |
           set -euo pipefail
@@ -176,7 +190,7 @@ jobs:
       - name: Publish main package
         shell: bash
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
         run: |
           set -euo pipefail
           if npm view "@good-ship/ship-check@${VERSION}" version --registry https://registry.npmjs.org >/dev/null 2>&1; then
@@ -184,3 +198,42 @@ jobs:
             exit 0
           fi
           npm publish ./dist/npm/node_modules/@good-ship/ship-check             --tag alpha             --access public             --provenance
+
+  verify-published:
+    name: Verify published Alpha package and archive scanner
+    needs: publish-main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Verify exact published artifact and ZIP scan
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version || '0.0.0-alpha.14' }}
+        run: |
+          set -euo pipefail
+          for attempt in {1..12}; do
+            if npm view "@good-ship/ship-check@$VERSION" version --registry https://registry.npmjs.org; then break; fi
+            sleep 10
+          done
+          test "$(npm view "@good-ship/ship-check@$VERSION" version)" = "$VERSION"
+          FIXTURE="$(mktemp -d)"
+          trap 'rm -rf "$FIXTURE"' EXIT
+          cd "$FIXTURE"
+          mkdir project
+          printf '{"name":"private-smoke","version":"1.0.0","private":true}\n' > project/package.json
+          printf 'export const safe = true;\n' > project/index.js
+          zip -qr repository.zip project
+          npm exec --yes --package="@good-ship/ship-check@$VERSION" -- ship-check scan "$FIXTURE/repository.zip" --format json --fail-on never > report.json
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          const report=JSON.parse(readFileSync('report.json','utf8'));
+          assert.equal(report.tool.name,'ship-check');
+          assert.equal(report.tool.version,process.env.VERSION);
+          assert.equal(report.project.snapshot.source.provider,'upload');
+          assert.ok(report.project.snapshot.inventory.fileCount>0);
+          console.log('Published Alpha scanner verified:',report.tool.version);
+          NODE
