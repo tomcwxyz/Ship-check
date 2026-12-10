@@ -48,7 +48,7 @@ export function stateMatches(expected: string | null, supplied: string | null): 
 }
 export function githubAuthorizeUrl(config: Config, state: string): URL {
   const url = new URL("https://github.com/login/oauth/authorize");
-  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: GITHUB_CALLBACK, state }).toString();
+  url.search = new URLSearchParams({ client_id: config.clientId, redirect_uri: GITHUB_CALLBACK, state, scope: "offline_access" }).toString();
   return url;
 }
 export async function exchangeGithubCode(config: Config, code: string, fetcher: typeof fetch = fetch): Promise<string> {
