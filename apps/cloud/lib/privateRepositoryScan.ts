@@ -19,7 +19,7 @@ export type PrivateScanSandboxFactory=(options:{persistent:false;resources:{vcpu
  * load its npm config, or pass provider or Cloud secrets to the scanner. */
 export async function scanPrivateRepository(
   commit:GitCommit,archive:Buffer,createSandbox:PrivateScanSandboxFactory,
-  scannerVersion="0.0.0-alpha.13"
+  scannerVersion="0.0.0-alpha.14"
 ):Promise<ScanReport>{
   gitRepositoryKey(commit.repository);
   if(!/^[a-f0-9]{40}$/.test(commit.sha)||archive.length<4||archive.length>MAX_PRIVATE_ARCHIVE_BYTES||
