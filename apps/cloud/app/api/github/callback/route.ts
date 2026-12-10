@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifiedIdentity, subjectHash } from "../../../../lib/neonAuth";
-import { cloudTechnologyRateLimit } from "../../../../lib/cloudRuntime";
-import { GITHUB_ORIGIN, STATE_COOKIE, SESSION_COOKIE, SESSION_TTL, githubOAuthConfig, exchangeGithubCode, openGithubValue, sealGithubValue, stateMatches } from "../../../../lib/githubOAuth";
+import {exchangeDurableGithubCode,saveGithubConnection} from "../../../../lib/githubConnection";
+import { cloudTechnologyRateLimit,cloudDatabase,cloudRuntime } from "../../../../lib/cloudRuntime";
+import { GITHUB_ORIGIN, GITHUB_CALLBACK, STATE_COOKIE, SESSION_COOKIE, githubOAuthConfig, openGithubValue, stateMatches } from "../../../../lib/githubOAuth";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
 export async function GET(request:NextRequest) {
@@ -21,9 +22,11 @@ export async function GET(request:NextRequest) {
     const subject=subjectHash(identity.id);
     const expected=openGithubValue(request.cookies.get(STATE_COOKIE)?.value,subject,"state",config.clientSecret);
     if(!stateMatches(expected,request.nextUrl.searchParams.get("state"))) return redirect("/github?error=state");
-    const token=await exchangeGithubCode(config,request.nextUrl.searchParams.get("code")??"");
+    const credentials=await exchangeDurableGithubCode(config,request.nextUrl.searchParams.get("code")??"",GITHUB_CALLBACK);
+    const account=await cloudRuntime().historyService.resolveAccount({schemaVersion:"0.1",authSubjectHash:subject});
+    await saveGithubConnection(cloudDatabase(),account.id,credentials,config);
     const response=redirect("/github");
-    response.cookies.set(SESSION_COOKIE,sealGithubValue(token,subject,"session",config.clientSecret,SESSION_TTL),{secure:true,httpOnly:true,sameSite:"lax",path:"/",maxAge:SESSION_TTL});
+    response.cookies.set(SESSION_COOKIE,"",{secure:true,httpOnly:true,sameSite:"lax",path:"/",maxAge:0});
     return response;
   } catch { return redirect("/github?error=connection"); }
 }
