@@ -1,3 +1,4 @@
+import {getGithubConnectionToken} from "../../../../lib/githubConnection";
 import {NextRequest} from "next/server";
 import {verifiedIdentity,subjectHash} from "../../../../lib/neonAuth";
 import {cloudTechnologyRateLimit,cloudRuntime,cloudDatabase} from "../../../../lib/cloudRuntime";
@@ -21,7 +22,8 @@ export async function POST(request:NextRequest){
     if(!identity)return fail(401,"Sign in first.");
     if(!(await cloudTechnologyRateLimit(request)).allowed)return fail(429,"Too many requests.");
     const subject=subjectHash(identity.id);
-    const userToken=openGithubValue(request.cookies.get(SESSION_COOKIE)?.value,subject,"session",config.clientSecret);
+    const account=await cloudRuntime().historyService.resolveAccount({schemaVersion:"0.1",authSubjectHash:subject});
+    const userToken=await getGithubConnectionToken(cloudDatabase(),account.id,config);
     if(!userToken)return fail(401,"Reconnect GitHub.");
     const reader=request.body?.getReader();
     if(!reader)return fail(400,"Invalid selection.");
@@ -30,7 +32,6 @@ export async function POST(request:NextRequest){
       if(size>2048){await reader.cancel();return fail(413,"Selection too large.");}chunks.push(value);}
     let selection;
     try{selection=parseRepositorySelection(JSON.parse(Buffer.concat(chunks).toString("utf8")));}catch{return fail(400,"Invalid repository or branch selection.");}
-    const account=await cloudRuntime().historyService.resolveAccount({schemaVersion:"0.1",authSubjectHash:subject});
     if(!await claimPrivateScan(cloudDatabase(),account.id))return fail(429,"You have used your three private checks for today (UTC).");
     const result=await runAuthorisedPrivateScan(userToken,selection,createPrivateScanSandbox);
     return Response.json(result,{headers});
