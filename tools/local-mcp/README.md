@@ -63,7 +63,7 @@ A Cloud bearer token is not general OAuth authorisation. The remote Cloud MCP is
 
 Use the local `ship_check_version` tool to determine the **installed executable**. An agent can have an up-to-date MCP server adaptor but still invoke an older scanner. Cloud MCP exposes the currently deployed Cloud app version and the last recorded scan's scanner version, where known. A successful npm publication never updates every existing MCP client automatically.
 
-The next npm/desktop Alpha 14 release corrects an older reporting bug where the published Alpha 13 package identified its scanning engine as Alpha 12. Release checks now require the packaged CLI version to match `package.json` to prevent recurrence.
+The npm/desktop Alpha 14 release corrects an older reporting bug where the published Alpha 13 package identified its scanning engine as Alpha 12. Release checks now require the packaged CLI version to match `package.json` to prevent recurrence.
 
 ### Limitations
 

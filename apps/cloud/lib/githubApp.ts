@@ -78,7 +78,7 @@ export async function mintRepositoryToken(
   const permissions = result.permissions as Record<string, unknown> | undefined;
   const expiresAt = typeof result.expires_at === "string" ? Date.parse(result.expires_at) : NaN;
   const now = Date.now();
-  if (typeof result.token !== "string" || !/^[A-Za-z0-9_-]{10,1024}$/.test(result.token) ||
+  if (typeof result.token !== "string" || !/^[A-Za-z0-9_.-]{10,8192}$/.test(result.token) ||
       !Number.isFinite(expiresAt) || expiresAt <= now || expiresAt > now + 3700_000 ||
       !permissions || permissions.contents !== "read" ||
       Object.keys(permissions).some(key => !["contents", "metadata"].includes(key) || permissions[key] !== "read") ||

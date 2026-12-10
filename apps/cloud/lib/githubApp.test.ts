@@ -28,7 +28,13 @@ describe("private GitHub credentials", () => {
     expect(JSON.parse(String(options?.body))).toEqual({ repository_ids: [31], permissions: { contents: "read", metadata: "read" } });
     expect(options?.redirect).toBe("error");
   });
+  it("accepts GitHub stateless installation tokens containing JWT separators", async () => {
+    const token = "ghs_42_"+"a".repeat(200)+"."+"b".repeat(1200)+"."+"c".repeat(350);
+    const fetcher=vi.fn<typeof fetch>().mockResolvedValue(Response.json({...credential(),token}));
+    expect((await mintRepositoryToken(config,grant,fetcher)).token).toBe(token);
+  });
   it.each([
+    { token: "ghs_bad\r\nheader" },
     { repositories: [{ id: 32 }] },
     { repositories: [{ id: 31 }, { id: 32 }] },
     { permissions: { contents: "write" } },

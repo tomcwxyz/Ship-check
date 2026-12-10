@@ -1,0 +1,45 @@
+name: Private scanner published artifact
+on:
+  pull_request:
+    paths:
+      - "apps/cloud/lib/privateRepositoryScan*"
+      - "apps/cloud/lib/githubApp*"
+      - ".github/workflows/private-scanner-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Scan synthetic archive with the same published engine as Cloud
+        run: |
+          set -euo pipefail
+          VERSION="$(sed -n 's/.*scannerVersion="\([^"]*\)".*/\1/p' apps/cloud/lib/privateRepositoryScan.ts)"
+          test -n "$VERSION"
+          echo "Checking published scanner $VERSION"
+          npm view "@good-ship/ship-check@$VERSION" version
+          FIXTURE="$(mktemp -d)"
+          trap 'rm -rf "$FIXTURE"' EXIT
+          mkdir "$FIXTURE/project"
+          printf '{"name":"private-smoke","version":"1.0.0","private":true}\n' > "$FIXTURE/project/package.json"
+          printf 'export const safe = true;\n' > "$FIXTURE/project/index.js"
+          (cd "$FIXTURE" && zip -qr repository.zip project)
+          npm exec --yes --package="@good-ship/ship-check@$VERSION" -- ship-check scan "$FIXTURE/repository.zip" --format json --fail-on never > "$FIXTURE/report.json"
+          node --input-type=module - "$FIXTURE/report.json" "$VERSION" <<'NODE'
+          import assert from "node:assert/strict";
+          import {readFileSync} from "node:fs";
+          const report=JSON.parse(readFileSync(process.argv[2],"utf8"));
+          assert.equal(report.tool.name,"ship-check");
+          assert.equal(report.tool.version,process.argv[3]);
+          assert.equal(report.project.snapshot.source.provider,"upload");
+          assert.ok(report.project.snapshot.inventory.fileCount>0);
+          console.log("Published archive scanner passed");
+          NODE
