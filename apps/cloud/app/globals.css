@@ -326,3 +326,14 @@ a:focus-visible { outline: 3px solid #438657; outline-offset: 4px; }
   .monitor-pairing code { min-width: 0; }
 }
 @media(prefers-reduced-motion:reduce) { .monitor-choice { transition: none; } }
+
+/* Repository cards reuse the Cloud design language; controls remain tappable on mobile. */
+.repo-card h3{font-size:clamp(19px,2.5vw,27px)}
+.repo-card form{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin:8px 0}
+.repo-card form label{display:grid;gap:5px;min-width:0;flex:1 1 180px}
+.repo-card input{max-width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--line);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
+.repo-card .auth-primary,.repo-card .auth-secondary{width:100%;min-height:44px;white-space:normal}
+.repo-card .repo-note{font-size:13px;margin:12px 0}
+.repo-actions{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:16px 0}
+.repo-actions a[aria-current=page]{font-weight:700;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:640px){.repo-card{padding:18px}.repo-actions{gap:12px}.repo-card form{display:grid;grid-template-columns:minmax(0,1fr)}}
