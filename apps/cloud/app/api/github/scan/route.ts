@@ -1,3 +1,4 @@
+import {privateScanStage,privateScanMessage} from "../../../../lib/privateScanErrors";
 import {getGithubConnectionToken} from "../../../../lib/githubConnection";
 import {NextRequest} from "next/server";
 import {verifiedIdentity,subjectHash} from "../../../../lib/neonAuth";
@@ -35,5 +36,5 @@ export async function POST(request:NextRequest){
     if(!await claimPrivateScan(cloudDatabase(),account.id))return fail(429,"You have used your three private checks for today (UTC).");
     const result=await runAuthorisedPrivateScan(userToken,selection,createPrivateScanSandbox);
     return Response.json(result,{headers});
-  }catch{return fail(503,"The private repository could not be scanned. Check GitHub access and try again.");}
+  }catch(error){const stage=privateScanStage(error);console.warn("Private scan failed",stage);return fail(503,privateScanMessage(stage));}
 }
