@@ -1,3 +1,13 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Ship-check Cloud | Software assurance and dependency monitoring",
+  description: "Track software assurance history, AI model changes and CMS component advisories. Start with a free Ship-check scan and optionally monitor projects over time.",
+  alternates: { canonical: "https://cloud-check.good-ship.co.uk/" },
+  openGraph: { type: "website", url: "https://cloud-check.good-ship.co.uk/", siteName: "Ship-check Cloud", locale: "en_GB", title: "Ship-check Cloud | Software assurance and dependency monitoring", description: "Track software assurance history, AI model changes and CMS component advisories. Start with a free Ship-check scan and optionally monitor projects over time." },
+  twitter: { card: "summary", title: "Ship-check Cloud | Software assurance and dependency monitoring", description: "Track software assurance history, AI model changes and CMS component advisories. Start with a free Ship-check scan and optionally monitor projects over time." }
+};
+
 export default function Home() {
   return (
     <main className="cloud-shell">
